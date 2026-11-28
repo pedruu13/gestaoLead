@@ -1067,9 +1067,124 @@ def seed_prospecting_queue(db_target=DB_NAME):
     return {"seeded": seeded_count, "updated": updated_count, "total": len(leads_data)}
 
 
+def sync_leads_into_prospecting_queue(db_target=DB_NAME):
+    """Sincroniza os leads da tabela principal para a fila de prospecção se ainda não existirem."""
+    init_prospecting_schema(db_target)
+    conn, should_close = get_db_connection(db_target)
+    cursor = conn.cursor()
+    try:
+        # Verifica se a tabela leads existe neste banco
+        table_exists = cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='leads'").fetchone()
+        if not table_exists:
+            return
+
+        novos = cursor.execute("""
+            SELECT place_id, nome, nicho, bairro, nota, avaliacoes, telefone, whatsapp_link,
+                   link_inicial, potencial, motivo_potencial, status, copy_texto
+            FROM leads
+            WHERE place_id NOT IN (SELECT lead_id FROM commercial_prospecting_queue)
+              AND status != 'Descartado'
+            ORDER BY data_adicao DESC
+            LIMIT 50
+        """).fetchall()
+
+        for lead_row in novos:
+            lead = _row_to_dict(lead_row, cursor)
+            place_id = lead["place_id"]
+            nome = lead.get("nome") or "Empresa"
+            nicho = lead.get("nicho") or "Comércio/Serviços"
+            bairro = lead.get("bairro") or ""
+            local = f" em {bairro}" if bairro else ""
+            nota = str(lead.get("nota") or "5.0")
+            if nota in ("0", "0.0", "None", ""):
+                nota = "5.0"
+            telefone = lead.get("telefone") or ""
+            digits = "".join(filter(str.isdigit, telefone))
+            wa_link = lead.get("whatsapp_link") or (f"https://wa.me/55{digits}" if digits else "")
+            website = lead.get("link_inicial") or ""
+            tem_site = bool(website and "instagram.com" not in website.lower() and "facebook.com" not in website.lower())
+            
+            tem_doutor = bool(re.search(r'\b(dra?|doutor[a]?|dr[a]?\.)\b', nome, re.IGNORECASE))
+            if tem_doutor:
+                msg_e1 = f"Olá, tudo bem? Falo com a equipe da {nome}{local} ou com o próprio responsável?"
+                var_e1 = [
+                    f"Olá, tudo bem? Falo com a equipe da {nome}{local} ou com o próprio responsável?",
+                    f"Olá, bom dia! É do consultório da {nome}{local}? Gostaria de tirar uma dúvida sobre novos atendimentos.",
+                    f"Olá, tudo bem? Quem responde pela parte de novos agendamentos da {nome} por aqui?"
+                ]
+            else:
+                msg_e1 = f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome}{local}?"
+                var_e1 = [
+                    f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome}{local}?",
+                    f"Olá, bom dia! É da {nome}? Gostaria de tirar uma dúvida rápida sobre os serviços de vocês.",
+                    f"Olá, tudo bem? Quem responde pelo comercial ou novos clientes da {nome} por aqui?"
+                ]
+
+            if not tem_site:
+                msg_e2 = (f"Olá! Sou da PH Digital. Nós analisamos a presença de empresas de {nicho}{local} e notamos a excelente "
+                          f"avaliação de vocês no Google ({nota} estrelas). Como vimos que vocês ainda não possuem um site institucional "
+                          f"para apresentar os serviços e facilitar o contato direto de novos clientes, nossa equipe preparou uma demonstração "
+                          f"visual exclusiva de site para a {nome}. Posso te enviar o link da prévia para você avaliar sem compromisso?")
+            else:
+                msg_e2 = (f"Olá! Sou da PH Digital. Acompanhamos o trabalho de destaque da {nome}{local} no Google ({nota} estrelas). "
+                          f"Analisamos o posicionamento online de vocês e desenhamos uma proposta visual focada em experiência mobile rápida e "
+                          f"agendamento direto no WhatsApp. Posso te enviar uma prévia visual demonstrativa para você dar uma olhada?")
+
+            proposta = {
+                "tipo_solucao": "Landing Page de Alta Conversão (.com.br)" if not tem_site else "Redesign e Otimização Mobile",
+                "headline": f"Atraia novos clientes particulares para {nome}{local}",
+                "secoes": [
+                    "Apresentação da empresa e diferenciais de atendimento",
+                    f"Especialidades e serviços em {nicho}",
+                    f"Avaliações e reputação Google ({nota} estrelas)",
+                    "Localização e mapa interativo",
+                    "Botão direto para agendamento no WhatsApp"
+                ],
+                "diferencial_conversao": "Apresentação profissional e canal direto no WhatsApp com navegação rápida."
+            }
+            briefing = {
+                "paleta_cores": {"primaria": "#1E40AF", "secundaria": "#F8FAFC", "acento": "#3B82F6", "texto": "#0F172A"},
+                "nomes_cores": "Azul Profissional, Branco Gelo e Cinza Escuro",
+                "tipografia": "Inter e Plus Jakarta Sans",
+                "tom_voz": "Profissional, acolhedor e seguro",
+                "layout_referencia": f"Página de alta conversão para {nicho}"
+            }
+            evidencias = [
+                {"fonte": "Perfil Google Maps", "detalhe": f"Avaliação {nota} estrelas", "url": ""},
+                {"fonte": "Canal Digital", "detalhe": "Sem site próprio detectado" if not tem_site else f"Site atual: {website}", "url": website}
+            ]
+
+            status_fila = STATUS_ENVIADO if lead.get("status") == "Contatado" else STATUS_PREPARADO
+
+            cursor.execute("""
+                INSERT OR IGNORE INTO commercial_prospecting_queue (
+                    lead_id, nome, categoria, nicho, cidade, bairro, endereco, responsavel,
+                    telefone, whatsapp_link, canal_atual, website, rating, reviews, score,
+                    status, oportunidade_digital, proposta_json, mensagem_whatsapp,
+                    briefing_visual_json, evidencias_json, notas_operador,
+                    mensagem_etapa1, mensagem_etapa2, variacoes_etapa1_json, etapa_ativa
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                place_id, nome, nicho, nicho, bairro, bairro, "", "",
+                telefone, wa_link, "WhatsApp", website, float(lead.get("nota") or 5.0),
+                int(lead.get("avaliacoes") or 0), int(lead.get("potencial") or 70),
+                status_fila, lead.get("motivo_potencial") or "Oportunidade comercial qualificada",
+                json.dumps(proposta, ensure_ascii=False), msg_e1,
+                json.dumps(briefing, ensure_ascii=False), json.dumps(evidencias, ensure_ascii=False), "",
+                msg_e1, msg_e2, json.dumps(var_e1, ensure_ascii=False), 1
+            ))
+        conn.commit()
+    except Exception as e:
+        print(f"[SYNC] Erro ao sincronizar leads para fila comercial: {e}")
+    finally:
+        if should_close:
+            conn.close()
+
+
 def list_prospecting_queue(status_filter=None, db_target=DB_NAME):
     """Lista os leads da fila de prospecção comercial com contadores."""
     init_prospecting_schema(db_target)
+    sync_leads_into_prospecting_queue(db_target)
     conn, should_close = get_db_connection(db_target)
     cursor = conn.cursor()
     

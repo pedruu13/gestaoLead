@@ -200,7 +200,10 @@
                 {% if lead.do_not_contact %}
                 <span class="col-span-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-center text-xs font-black text-rose-300"><i class="fa-solid fa-ban mr-1.5"></i>Não contatar</span>
                 {% elif lead.whatsapp_link %}
-                <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--primary"><i class="fa-brands fa-whatsapp"></i><span>Abordar</span></button>
+                <div class="col-span-2 grid grid-cols-2 gap-2">
+                    <button type="button" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" class="gl-rich-btn gl-rich-btn--primary bg-emerald-600 hover:bg-emerald-500 text-white font-bold"><i class="fa-brands fa-whatsapp"></i><span>1-Clique</span></button>
+                    <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--secondary"><i class="fa-solid fa-paper-plane text-[#60A5FA]"></i><span>Terminal</span></button>
+                </div>
                 {% elif lead.email %}
                 <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--primary"><i class="fa-solid fa-envelope"></i><span>Abordar</span></button>
                 {% endif %}
@@ -278,9 +281,14 @@
                             {% if lead.do_not_contact %}
                             <span class="flex w-max items-center rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-black text-rose-300"><i class="fa-solid fa-ban mr-1.5"></i> Não contatar</span>
                             {% elif lead.whatsapp_link %}
-                            <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="px-3 py-1.5 rounded-xl font-black text-xs flex items-center w-max bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white shadow-md shadow-blue-500/20 transition-all active:scale-[0.98]">
-                                <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> Abordar
-                            </button>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" title="Disparo 1-Clique: Abre WhatsApp na Etapa 1 e já marca como Contatado automaticamente" class="px-2.5 py-1.5 rounded-xl font-black text-xs flex items-center bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition-all active:scale-[0.98] shadow-sm">
+                                    <i class="fa-brands fa-whatsapp text-sm mr-1"></i> 1-Clique
+                                </button>
+                                <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center bg-[#181B20] hover:bg-[#20242B] text-slate-200 border border-[#2A2F38] transition-all">
+                                    <i class="fa-solid fa-paper-plane text-xs mr-1 text-[#60A5FA]"></i> Terminal
+                                </button>
+                            </div>
                             {% elif lead.email %}
                             <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center w-max transition-colors">
                                 <i class="fa-solid fa-envelope text-xs mr-1.5"></i> E-mail
@@ -348,66 +356,103 @@
 <div id="central_contato" class="fixed inset-0 z-[60] hidden" aria-hidden="true">
     <button type="button" aria-label="Fechar central de abordagem" onclick="fecharCentralContato()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></button>
     <section class="absolute right-0 top-0 flex h-full w-full max-w-xl flex-col bg-[#0A0E18] border-l border-[#2A2F38] shadow-2xl">
-        <header class="border-b border-[#2A2F38] px-6 py-6 md:px-8 bg-[#0D1322]">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-[#60A5FA]">Terminal de Abordagem</span>
-                    <h3 id="central_nome" class="mt-1 text-2xl font-black text-white tracking-tight"></h3>
-                    <p id="central_canal" class="mt-1 text-xs text-slate-400 font-medium"></p>
+        <header class="border-b border-[#2A2F38] px-6 py-5 md:px-8 bg-[#0D1322]">
+            <div class="flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-[#60A5FA]">Terminal de Abordagem</span>
+                        <span id="central_counter" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#181B20] border border-[#2A2F38] text-slate-300"></span>
+                    </div>
+                    <h3 id="central_nome" class="mt-1 text-xl font-black text-white tracking-tight truncate"></h3>
+                    <p id="central_canal" class="mt-0.5 text-xs text-slate-400 font-medium truncate"></p>
                 </div>
-                <button type="button" onclick="fecharCentralContato()" class="grid h-9 w-9 place-items-center rounded-xl border border-[#2A2F38] bg-[#121828] text-slate-400 hover:text-white hover:bg-[#20242B] transition-colors">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="navegarLeadAnterior()" title="Lead anterior (Alt+Esquerda)" class="grid h-9 w-9 place-items-center rounded-xl border border-[#2A2F38] bg-[#121828] text-slate-400 hover:text-white hover:bg-[#20242B] transition-colors">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <button type="button" onclick="navegarProximoLead()" title="Próximo lead (Alt+Direita)" class="grid h-9 w-9 place-items-center rounded-xl border border-[#2A2F38] bg-[#121828] text-slate-400 hover:text-white hover:bg-[#20242B] transition-colors">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                    <button type="button" onclick="fecharCentralContato()" class="grid h-9 w-9 place-items-center rounded-xl border border-[#2A2F38] bg-[#121828] text-slate-400 hover:text-white hover:bg-[#20242B] transition-colors ml-1">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
             </div>
         </header>
         
-        <div class="flex-1 overflow-y-auto px-6 py-7 md:px-8 space-y-5">
+        <div class="flex-1 overflow-y-auto px-6 py-6 md:px-8 space-y-4">
+            <!-- Seletor de 2 Etapas da Estratégia Comercial -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-[#13161B] rounded-xl border border-[#2A2F38]">
+                <button type="button" id="tab_etapa1" onclick="alternarEtapaTerminal(1)" class="py-2.5 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-2 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <span class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[10px] font-black">1</span>
+                    <span>Etapa 1: Abertura</span>
+                </button>
+                <button type="button" id="tab_etapa2" onclick="alternarEtapaTerminal(2)" class="py-2.5 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white border border-transparent">
+                    <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-300 flex items-center justify-center text-[10px] font-black">2</span>
+                    <span>Etapa 2: Apresentação</span>
+                </button>
+            </div>
+
+            <!-- Variações Rápidas da Etapa 1 -->
+            <div id="box_variacoes_etapa1" class="space-y-1.5">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Estilo da Abertura Conversacional:</span>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="selecionarVariacaoEtapa1(0)" class="var-e1-btn text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-bold transition-all">💬 Direto ao Responsável</button>
+                    <button type="button" onclick="selecionarVariacaoEtapa1(1)" class="var-e1-btn text-[11px] px-2.5 py-1.5 rounded-lg bg-[#13161B] border border-[#2A2F38] text-slate-300 font-medium hover:text-white transition-all">❓ Dúvida sobre Atendimento</button>
+                    <button type="button" onclick="selecionarVariacaoEtapa1(2)" class="var-e1-btn text-[11px] px-2.5 py-1.5 rounded-lg bg-[#13161B] border border-[#2A2F38] text-slate-300 font-medium hover:text-white transition-all">👥 Novos Agendamentos</button>
+                </div>
+            </div>
+
             <!-- Box da Mensagem Pronta -->
-            <div class="rounded-2xl border border-[#2A2F38] bg-[#0E1524] p-5 shadow-lg">
-                <div class="mb-3 flex items-center justify-between">
-                    <span class="text-xs font-black uppercase tracking-[0.14em] text-[#60A5FA] flex items-center gap-1.5">
-                        <i class="fa-solid fa-bolt-lightning text-[#60A5FA] text-xs"></i> Pitch Comercial SDR
+            <div class="rounded-2xl border border-[#2A2F38] bg-[#0E1524] p-4 shadow-lg space-y-3">
+                <div class="flex items-center justify-between">
+                    <span id="label_pitch_tipo" class="text-xs font-black uppercase tracking-[0.14em] text-[#60A5FA] flex items-center gap-1.5">
+                        <i class="fa-solid fa-comment-dots text-emerald-400"></i> Mensagem Pronta para Envio
                     </span>
                     <button type="button" onclick="copiarCentralContato()" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-blue-500/10 text-blue-300 border border-blue-500/25 text-xs font-bold hover:bg-blue-500/20 transition-colors">
                         <i class="fa-regular fa-copy"></i> Copiar
                     </button>
                 </div>
-                <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3" id="pitch_variations">
-                    <button type="button" data-style="consultiva" onclick="selecionarVariacaoPitch('consultiva')" class="pitch-style rounded-lg border border-cyan-400/40 bg-blue-500/10 px-2 py-2 text-[10px] font-black text-blue-300">Consultiva</button>
-                    <button type="button" data-style="direta" onclick="selecionarVariacaoPitch('direta')" class="pitch-style rounded-lg border border-[#2A2F38] bg-[#111728] px-2 py-2 text-[10px] font-black text-slate-300">Direta</button>
-                    <button type="button" data-style="personalizada" onclick="selecionarVariacaoPitch('personalizada')" class="pitch-style rounded-lg border border-[#2A2F38] bg-[#111728] px-2 py-2 text-[10px] font-black text-slate-300">Personalizada</button>
-                    <button type="button" data-style="recepcao" onclick="selecionarVariacaoPitch('recepcao')" class="pitch-style rounded-lg border border-[#2A2F38] bg-[#111728] px-2 py-2 text-[10px] font-black text-slate-300">Recepção</button>
-                    <button type="button" data-style="email" onclick="selecionarVariacaoPitch('email')" class="pitch-style rounded-lg border border-[#2A2F38] bg-[#111728] px-2 py-2 text-[10px] font-black text-slate-300">E-mail</button>
-                    <button type="button" data-style="previa_visual" onclick="selecionarVariacaoPitch('previa_visual')" class="pitch-style rounded-lg border border-[#2A2F38] bg-[#111728] px-2 py-2 text-[10px] font-black text-slate-300">Prévia visual</button>
-                </div>
-                <textarea id="central_copy" oninput="atualizarLinkContato()" class="min-h-56 w-full resize-none bg-[#13161B] border border-[#2A2F38] rounded-xl p-4 text-xs leading-relaxed text-slate-200 outline-none focus:border-blue-500 font-medium"></textarea>
+                <textarea id="central_copy" oninput="atualizarLinkContato()" class="min-h-48 w-full resize-none bg-[#13161B] border border-[#2A2F38] rounded-xl p-4 text-xs leading-relaxed text-slate-100 outline-none focus:border-blue-500 font-medium shadow-inner"></textarea>
             </div>
             
-            <div class="rounded-2xl bg-blue-500/10 border border-blue-500/20 p-4 text-xs leading-relaxed text-blue-200 flex items-start gap-3">
-                <i class="fa-solid fa-circle-info text-[#60A5FA] text-sm mt-0.5 shrink-0"></i>
-                <div>
-                    <strong class="font-bold text-white block mb-0.5">Fluxo de Alta Conversão</strong>
-                    <span>Escolha a abordagem e abra a mensagem pronta. Quando você voltar do WhatsApp, a plataforma avança automaticamente para o próximo lead.</span>
+            <!-- Outros Estilos de Apoio -->
+            <div class="rounded-xl border border-[#2A2F38] bg-[#111728] p-3">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Outros Formatos de Abordagem:</span>
+                <div class="grid grid-cols-3 gap-2" id="pitch_variations">
+                    <button type="button" data-style="consultiva" onclick="selecionarVariacaoPitch('consultiva')" class="pitch-style rounded-lg border border-[#2A2F38] bg-[#13161B] px-2 py-1.5 text-[10px] font-black text-slate-300 hover:text-white">Consultiva</button>
+                    <button type="button" data-style="direta" onclick="selecionarVariacaoPitch('direta')" class="pitch-style rounded-lg border border-[#2A2F38] bg-[#13161B] px-2 py-1.5 text-[10px] font-black text-slate-300 hover:text-white">Direta</button>
+                    <button type="button" data-style="email" onclick="selecionarVariacaoPitch('email')" class="pitch-style rounded-lg border border-[#2A2F38] bg-[#13161B] px-2 py-1.5 text-[10px] font-black text-slate-300 hover:text-white">E-mail</button>
                 </div>
             </div>
         </div>
         
-        <footer class="border-t border-[#2A2F38] px-6 py-5 md:px-8 bg-[#0D1322]">
-            <div class="grid gap-3 sm:grid-cols-2">
-                <button id="central_whatsapp_cloud" type="button" onclick="enviarWhatsAppDireto()" class="hidden items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 px-4 text-xs shadow-lg shadow-emerald-500/20 transition-all">
-                    <i class="fa-brands fa-whatsapp mr-2 text-base"></i> Enviar direto pela API
+        <footer class="border-t border-[#2A2F38] px-6 py-4 md:px-8 bg-[#0D1322] space-y-2">
+            <!-- Botão Principal de Disparo Rápido 1-Clique -->
+            <button id="btn_enviar_e_avancar" type="button" onclick="enviarWhatsAppEAvancar()" class="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black py-3.5 px-4 text-xs sm:text-sm shadow-xl shadow-emerald-500/20 transition-all active:scale-[0.99] cursor-pointer">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+                <span>Abrir WhatsApp & Avançar p/ Próximo Lead</span>
+                <i class="fa-solid fa-arrow-right ml-1 text-xs opacity-75"></i>
+            </button>
+
+            <!-- Ações Secundárias -->
+            <div class="flex items-center justify-between text-xs pt-1">
+                <a id="central_whatsapp" href="#" target="_blank" rel="noopener noreferrer" onclick="prepararRetornoWhatsApp()" class="text-slate-400 hover:text-emerald-300 font-bold flex items-center gap-1 transition-colors">
+                    <i class="fa-brands fa-whatsapp text-sm"></i>
+                    <span>Apenas abrir WhatsApp (sem avançar)</span>
+                </a>
+                <button type="button" onclick="navegarProximoLead()" class="text-slate-400 hover:text-white font-bold flex items-center gap-1 transition-colors">
+                    <span>Pular este lead</span>
+                    <i class="fa-solid fa-forward-step text-xs text-[#60A5FA]"></i>
                 </button>
-                <a id="central_whatsapp" href="#" target="_blank" rel="noopener noreferrer" onclick="prepararRetornoWhatsApp()" class="flex items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-black py-3.5 px-4 text-xs shadow-lg shadow-blue-500/20 transition-all">
-                    <i class="fa-brands fa-whatsapp mr-2 text-base"></i> Abrir mensagem pronta
-                </a>
-                <a id="central_email" href="#" onclick="prepararRetornoEmail()" class="hidden items-center justify-center rounded-xl border border-[#2A2F38] bg-[#121828] text-slate-200 hover:text-white hover:bg-[#20242B] font-bold py-3.5 px-4 text-xs transition-colors">
-                    <i class="fa-solid fa-envelope mr-2"></i> Enviar E-mail
-                </a>
-                <a id="central_visual" href="#" class="hidden items-center justify-center rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-black py-3.5 px-4 text-xs shadow-lg shadow-violet-500/20 transition-all">
-                    <i class="fa-solid fa-image mr-2"></i> Abrir imagem + mensagem
-                </a>
             </div>
-            <button type="button" onclick="registrarEAvancar()" class="mt-3 w-full rounded-xl border border-[#2A2F38] bg-[#181B20] px-4 py-3 text-xs font-black text-slate-200 hover:border-cyan-500/50"><i class="fa-solid fa-forward-step mr-2 text-[#60A5FA]"></i>Marcar abordado e abrir o próximo</button>
+            <a id="central_email" href="#" onclick="prepararRetornoEmail()" class="hidden items-center justify-center rounded-xl border border-[#2A2F38] bg-[#121828] text-slate-200 hover:text-white font-bold py-2.5 px-4 text-xs transition-colors">
+                <i class="fa-solid fa-envelope mr-2"></i> Enviar E-mail
+            </a>
+            <button id="central_whatsapp_cloud" type="button" onclick="enviarWhatsAppDireto()" class="hidden items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-4 text-xs transition-all">
+                <i class="fa-brands fa-whatsapp mr-2 text-base"></i> Enviar direto pela API
+            </button>
+            <a id="central_visual" href="#" class="hidden"></a>
         </footer>
     </section>
 </div>
@@ -745,38 +790,111 @@
         }
     }
 
-    function abrirCentralContato(button) {
-        const placeId = button.getAttribute('data-place-id') || '';
+    function getVisibleLeadPlaceIds() {
+        const scope = window.innerWidth < 768 ? '#mobile-lead-list' : 'table';
+        const items = [...document.querySelectorAll(`${scope} .lead-item[data-place-id]`)];
+        return items.filter(el => el.style.display !== 'none').map(el => el.getAttribute('data-place-id')).filter(Boolean);
+    }
+
+    async function dispararWhatsAppRapido(event, placeId) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        const payload = contactPayloads[placeId];
+        if (!payload || !payload.whatsapp) {
+            showAppToast('Este lead não possui WhatsApp cadastrado.', 'error');
+            return;
+        }
+        const msg = payload.etapa1 || payload.copy || 'Olá, tudo bem?';
+        const base = (payload.whatsapp || '').split('?')[0];
+        const url = `${base}?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+
+        try {
+            const res = await fetch(`/api/leads/${encodeURIComponent(placeId)}/contacted`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ channel: 'WhatsApp', message: msg, pitch_mode: 'etapa1' }),
+                keepalive: true
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                showAppToast(`WhatsApp aberto! ${payload.name} marcado como Contatado.`);
+                const items = document.querySelectorAll(`.lead-item[data-place-id="${placeId}"]`);
+                items.forEach(row => {
+                    if (crmView === 'inbox') {
+                        row.style.opacity = '0.35';
+                        row.style.pointerEvents = 'none';
+                    } else {
+                        row.dataset.status = 'Contatado';
+                    }
+                });
+            }
+        } catch (e) {
+            console.warn('Erro ao atualizar status', e);
+        }
+    }
+
+    function abrirCentralContato(target) {
+        let placeId = '';
+        if (typeof target === 'string') {
+            placeId = target;
+        } else if (target && target.getAttribute) {
+            placeId = target.getAttribute('data-place-id') || '';
+        }
+        if (!placeId) return;
+
         const payload = contactPayloads[placeId] || {};
         const nome = payload.name || 'Lead';
         const whatsapp = payload.whatsapp || '';
         const email = payload.email || '';
-        const defaultMode = payload.default_mode || (email && !whatsapp ? 'email' : 'consultiva');
-        const contactLabel = payload.contact_label || 'Contato geral';
-        const copy = payload.copy || 'Nenhum pitch foi gerado para este contato.';
         const copies = {...(payload.copies || {})};
-        if (!copies.consultiva) copies.consultiva = copy;
-        if (!copies.direta) copies.direta = copy;
-        if (!copies.personalizada) copies.personalizada = copy;
+
+        // Contador de posição
+        const ids = getVisibleLeadPlaceIds();
+        const currentIndex = ids.indexOf(placeId);
+        const counterEl = document.getElementById('central_counter');
+        if (counterEl) {
+            counterEl.textContent = currentIndex >= 0 ? `Lead ${currentIndex + 1} de ${ids.length}` : 'Lead';
+        }
+
         document.getElementById('central_nome').textContent = nome;
-        const availableChannels = whatsapp && email ? `WhatsApp e ${email}` : (whatsapp ? 'WhatsApp' : email);
-        document.getElementById('central_canal').textContent = `${contactLabel} · ${availableChannels}`;
+        const availableChannels = whatsapp && email ? `WhatsApp e ${email}` : (whatsapp ? `WhatsApp (${payload.phone || 'disponível'})` : (email || 'Sem contato'));
+        document.getElementById('central_canal').textContent = `${payload.nicho || 'Geral'} · ${payload.bairro ? payload.bairro + ' · ' : ''}${availableChannels}`;
+
         const textarea = document.getElementById('central_copy');
         textarea.dataset.placeId = placeId;
         textarea.dataset.copies = JSON.stringify(copies);
         textarea.dataset.whatsappBase = (whatsapp || '').split('?')[0];
         textarea.dataset.email = email;
-        const selectedMode = copies[defaultMode] ? defaultMode : 'consultiva';
-        textarea.value = copies[selectedMode];
-        selecionarVariacaoPitch(selectedMode);
+        textarea.dataset.currentEtapa = '1';
+
+        // Preenche variações da Etapa 1
+        const vars = payload.etapa1_variacoes || [payload.etapa1 || 'Olá, tudo bem?'];
+        textarea.dataset.variacoesE1 = JSON.stringify(vars);
+
+        // Seleciona Etapa 1 por padrão
+        alternarEtapaTerminal(1);
+
         const emailButton = document.getElementById('central_email');
         const whatsappButton = document.getElementById('central_whatsapp');
         const whatsappCloudButton = document.getElementById('central_whatsapp_cloud');
-        document.getElementById('central_visual').href = `/leads/${encodeURIComponent(placeId)}#visual-approach`;
-        whatsappButton.classList.toggle('hidden', !whatsapp);
-        whatsappButton.classList.toggle('flex', Boolean(whatsapp));
+        const btnEnviarAvancar = document.getElementById('btn_enviar_e_avancar');
+
+        if (whatsapp) {
+            whatsappButton.classList.remove('hidden');
+            whatsappButton.classList.add('flex');
+            btnEnviarAvancar.classList.remove('hidden');
+            btnEnviarAvancar.classList.add('flex');
+        } else {
+            whatsappButton.classList.add('hidden');
+            whatsappButton.classList.remove('flex');
+            btnEnviarAvancar.classList.add('hidden');
+            btnEnviarAvancar.classList.remove('flex');
+        }
+
         whatsappCloudButton.classList.toggle('hidden', !(whatsapp && whatsappCloudEnabled));
-        whatsappCloudButton.classList.toggle('flex', Boolean(whatsapp && whatsappCloudEnabled));
         if (email) {
             emailButton.classList.remove('hidden');
             emailButton.classList.add('flex');
@@ -784,10 +902,59 @@
             emailButton.classList.add('hidden');
             emailButton.classList.remove('flex');
         }
+
         atualizarLinkContato();
         const drawer = document.getElementById('central_contato');
         drawer.classList.remove('hidden');
         drawer.setAttribute('aria-hidden', 'false');
+    }
+
+    function alternarEtapaTerminal(etapa) {
+        const textarea = document.getElementById('central_copy');
+        const placeId = textarea.dataset.placeId || '';
+        const payload = contactPayloads[placeId] || {};
+        textarea.dataset.currentEtapa = String(etapa);
+
+        const tab1 = document.getElementById('tab_etapa1');
+        const tab2 = document.getElementById('tab_etapa2');
+        const boxVars = document.getElementById('box_variacoes_etapa1');
+        const labelTipo = document.getElementById('label_pitch_tipo');
+
+        if (etapa === 1) {
+            tab1.className = 'py-2.5 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-2 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+            tab2.className = 'py-2.5 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white border border-transparent';
+            if (boxVars) boxVars.classList.remove('hidden');
+            if (labelTipo) labelTipo.innerHTML = '<i class="fa-solid fa-comment-dots text-emerald-400"></i> Etapa 1: Abertura Curta & Humana';
+
+            textarea.value = payload.etapa1 || 'Olá, tudo bem?';
+            textarea.dataset.pitchMode = 'etapa1';
+        } else {
+            tab2.className = 'py-2.5 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-2 bg-blue-500/15 text-blue-300 border border-blue-500/30';
+            tab1.className = 'py-2.5 px-3 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-white border border-transparent';
+            if (boxVars) boxVars.classList.add('hidden');
+            if (labelTipo) labelTipo.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles text-[#60A5FA]"></i> Etapa 2: Apresentação Consultiva + Demonstração';
+
+            textarea.value = payload.etapa2 || payload.copy || '';
+            textarea.dataset.pitchMode = 'etapa2';
+        }
+        atualizarLinkContato();
+    }
+
+    function selecionarVariacaoEtapa1(index) {
+        const textarea = document.getElementById('central_copy');
+        let vars = [];
+        try { vars = JSON.parse(textarea.dataset.variacoesE1 || '[]'); } catch (e) { vars = []; }
+        if (vars[index]) {
+            textarea.value = vars[index];
+            atualizarLinkContato();
+        }
+        document.querySelectorAll('.var-e1-btn').forEach((btn, i) => {
+            if (i === index) {
+                btn.className = 'var-e1-btn text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold transition-all';
+            } else {
+                btn.className = 'var-e1-btn text-[11px] px-2.5 py-1.5 rounded-lg bg-[#13161B] border border-[#2A2F38] text-slate-300 font-medium hover:text-white transition-all';
+            }
+        });
     }
 
     function selecionarVariacaoPitch(style) {
@@ -802,7 +969,7 @@
             button.classList.toggle('bg-blue-500/10', active);
             button.classList.toggle('text-blue-300', active);
             button.classList.toggle('border-[#2A2F38]', !active);
-            button.classList.toggle('bg-[#111728]', !active);
+            button.classList.toggle('bg-[#13161B]', !active);
             button.classList.toggle('text-slate-300', !active);
         });
         atualizarLinkContato();
@@ -810,25 +977,14 @@
 
     function atualizarLinkContato() {
         const textarea = document.getElementById('central_copy');
-        const visualMode = textarea.dataset.pitchMode === 'previa_visual';
         const base = textarea.dataset.whatsappBase || '';
         document.getElementById('central_whatsapp').href = base ? `${base}?text=${encodeURIComponent(textarea.value)}` : '#';
         const email = textarea.dataset.email || '';
         const lines = textarea.value.split('\n');
         const hasSubject = /^assunto:|^subject:/i.test(lines[0] || '');
-        const subject = hasSubject ? lines.shift().replace(/^assunto:|^subject:/i, '').trim() : `Site para ${document.getElementById('central_nome').textContent}`;
+        const subject = hasSubject ? lines.shift().replace(/^assunto:|^subject:/i, '').trim() : `Contato comercial com ${document.getElementById('central_nome').textContent}`;
         const emailButton = document.getElementById('central_email');
         if (email) emailButton.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n').trim())}`;
-        const whatsappButton = document.getElementById('central_whatsapp');
-        const whatsappCloudButton = document.getElementById('central_whatsapp_cloud');
-        const visualButton = document.getElementById('central_visual');
-        visualButton.classList.toggle('hidden', !visualMode);
-        visualButton.classList.toggle('flex', visualMode);
-        if (visualMode) {
-            whatsappButton.classList.add('hidden'); whatsappButton.classList.remove('flex');
-            emailButton.classList.add('hidden'); emailButton.classList.remove('flex');
-            whatsappCloudButton.classList.add('hidden'); whatsappCloudButton.classList.remove('flex');
-        }
     }
 
     function fecharCentralContato() {
@@ -841,20 +997,90 @@
         const mensagem = document.getElementById('central_copy').value;
         try {
             await navigator.clipboard.writeText(mensagem);
-            showAppToast('Mensagem copiada. Agora é só abrir o WhatsApp.');
+            showAppToast('Mensagem copiada com sucesso!');
         } catch (error) {
             const campo = document.getElementById('central_copy');
             campo.select();
             document.execCommand('copy');
-            showAppToast('Mensagem copiada. Agora é só abrir o WhatsApp.');
+            showAppToast('Mensagem copiada com sucesso!');
         }
+    }
+
+    function navegarProximoLead() {
+        const textarea = document.getElementById('central_copy');
+        const currentPlaceId = textarea.dataset.placeId || '';
+        const ids = getVisibleLeadPlaceIds();
+        const currentIndex = ids.indexOf(currentPlaceId);
+        if (currentIndex >= 0 && currentIndex + 1 < ids.length) {
+            const nextId = ids[currentIndex + 1];
+            abrirCentralContato(nextId);
+        } else {
+            fecharCentralContato();
+            showAppToast('Você chegou ao fim dos leads desta página!');
+        }
+    }
+
+    function navegarLeadAnterior() {
+        const textarea = document.getElementById('central_copy');
+        const currentPlaceId = textarea.dataset.placeId || '';
+        const ids = getVisibleLeadPlaceIds();
+        const currentIndex = ids.indexOf(currentPlaceId);
+        if (currentIndex > 0) {
+            const prevId = ids[currentIndex - 1];
+            abrirCentralContato(prevId);
+        } else {
+            showAppToast('Este é o primeiro lead da lista.');
+        }
+    }
+
+    async function enviarWhatsAppEAvancar() {
+        const editor = document.getElementById('central_copy');
+        const placeId = editor.dataset.placeId || '';
+        const payload = contactPayloads[placeId] || {};
+        const base = editor.dataset.whatsappBase || '';
+        const msg = editor.value.trim();
+        if (!base || !msg) {
+            showAppToast('Número de WhatsApp ou mensagem não disponível.', 'error');
+            return;
+        }
+
+        // 1. Abre WhatsApp em nova aba
+        const url = `${base}?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+
+        // 2. Registra no CRM em segundo plano
+        const pitchMode = editor.dataset.pitchMode || (editor.dataset.currentEtapa === '2' ? 'etapa2' : 'etapa1');
+        try {
+            await fetch(`/api/leads/${encodeURIComponent(placeId)}/contacted`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ channel: 'WhatsApp', message: msg, pitch_mode: pitchMode }),
+                keepalive: true
+            });
+            showAppToast(`WhatsApp aberto! ${payload.name} marcado como Contatado.`);
+            const items = document.querySelectorAll(`.lead-item[data-place-id="${placeId}"]`);
+            items.forEach(row => {
+                if (crmView === 'inbox') {
+                    row.style.opacity = '0.35';
+                    row.style.pointerEvents = 'none';
+                } else {
+                    row.dataset.status = 'Contatado';
+                }
+            });
+        } catch (e) {
+            console.warn('Erro ao atualizar status', e);
+        }
+
+        // 3. Imediatamente carrega o próximo lead mantendo o Terminal aberto
+        setTimeout(() => {
+            navegarProximoLead();
+        }, 300);
     }
 
     async function registrarAbordagem(channel, options = {}) {
         const textarea = document.getElementById('central_copy');
         const placeId = textarea.dataset.placeId || '';
         if (!placeId || !textarea.value.trim()) return false;
-        textarea.dataset.nextPlaceId = findNextLeadPlaceId(placeId);
         try {
             const response = await fetch(`/api/leads/${encodeURIComponent(placeId)}/contacted`, {
                 method: 'POST',
@@ -862,66 +1088,30 @@
                 body: JSON.stringify({
                     channel,
                     message: textarea.value,
-                    pitch_mode: textarea.dataset.pitchMode || 'consultiva'
+                    pitch_mode: textarea.dataset.pitchMode || 'etapa1'
                 }),
                 keepalive: true
             });
             const data = await response.json();
             if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível registrar a abordagem.');
-            document.querySelectorAll('.lead-item').forEach(item => {
-                if (item.dataset.placeId === placeId) item.dataset.status = data.status;
+            document.querySelectorAll(`.lead-item[data-place-id="${placeId}"]`).forEach(item => {
+                if (crmView === 'inbox') {
+                    item.style.opacity = '0.35';
+                    item.style.pointerEvents = 'none';
+                } else {
+                    item.dataset.status = data.status;
+                }
             });
-            if (crmView === 'inbox') {
-                document.querySelectorAll('.lead-item').forEach(item => {
-                    if (item.dataset.placeId === placeId) item.remove();
-                });
-                delete contactPayloads[placeId];
-            }
             if (!options.silent) showAppToast(`Abordagem registrada. Retorno agendado para ${data.next_action_at.replace('T', ' ')}.`);
             return true;
         } catch (error) {
-            showAppToast(error.message || 'A mensagem abriu, mas o registro automático falhou.', 'error');
+            showAppToast(error.message || 'Falha ao registrar.', 'error');
             return false;
         }
     }
 
-    function findNextLeadPlaceId(currentPlaceId) {
-        const scope = window.innerWidth < 768 ? '#mobile-lead-list' : 'table';
-        const buttons = [...document.querySelectorAll(`${scope} .lead-item button[data-place-id]`)]
-            .filter(button => button.closest('.lead-item').style.display !== 'none');
-        const currentIndex = buttons.findIndex(button => button.dataset.placeId === currentPlaceId);
-        return buttons[currentIndex + 1]?.dataset.placeId || '';
-    }
-
-    function abrirProximoLead(currentPlaceId) {
-        const scope = window.innerWidth < 768 ? '#mobile-lead-list' : 'table';
-        const buttons = [...document.querySelectorAll(`${scope} .lead-item button[data-place-id]`)].filter(button => button.closest('.lead-item').style.display !== 'none');
-        const expectedPlaceId = document.getElementById('central_copy').dataset.nextPlaceId || '';
-        const nextButton = buttons.find(button => button.dataset.placeId === expectedPlaceId) || buttons[0];
-        if (nextButton && nextButton.dataset.placeId !== currentPlaceId) {
-            abrirCentralContato(nextButton);
-            showAppToast('Abordagem registrada. Próximo lead carregado.');
-        } else {
-            fecharCentralContato();
-            showAppToast('Abordagem registrada. Você concluiu esta fila.');
-        }
-    }
-
-    function prepararRetornoWhatsApp() {
-        showAppToast('WhatsApp aberto. O CRM só será atualizado após sua confirmação de envio.');
-    }
-
-    function prepararRetornoEmail() {
-        showAppToast('E-mail preparado. O CRM só será atualizado após sua confirmação de envio.');
-    }
-
     async function registrarEAvancar() {
-        const editor = document.getElementById('central_copy');
-        const currentPlaceId = editor.dataset.placeId || '';
-        const channel = editor.dataset.whatsappBase ? 'WhatsApp' : 'E-mail';
-        const registered = await registrarAbordagem(channel, {silent:true});
-        if (!registered) return;
-        abrirProximoLead(currentPlaceId);
+        await enviarWhatsAppEAvancar();
     }
 
     async function enviarWhatsAppDireto() {

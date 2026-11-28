@@ -134,11 +134,22 @@
                         {% endfor %}
                     </select>
 
+                    <!-- Botão de Disparo Direto 1-Clique WhatsApp -->
+                    {% if lead.whatsapp_link %}
+                    <a href="{{ lead.whatsapp_link }}?text={{ (lead.mensagem_etapa1 or lead.mensagem_whatsapp or '')|urlencode }}" 
+                       target="_blank"
+                       onclick="dispararWhatsAppProspeccao(event, '{{ lead.lead_id }}', this.href)"
+                       class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black transition-all flex items-center gap-1.5 shadow-md shadow-emerald-600/20 active:scale-95">
+                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                        <span>Abordar WhatsApp</span>
+                    </a>
+                    {% endif %}
+
                     <!-- Abrir Ficha -->
                     <a href="/prospeccao/{{ lead.lead_id }}" 
-                       class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-blue-600/20">
-                        <span>Ficha Completa</span>
-                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                       class="px-3 py-2 rounded-xl bg-[#1C212B] hover:bg-[#252C3A] text-slate-200 border border-[#2D3545] text-xs font-bold transition-all flex items-center gap-1.5">
+                        <span>Ficha</span>
+                        <i class="fa-solid fa-arrow-right text-[10px] text-[#60A5FA]"></i>
                     </a>
                 </div>
             </div>
@@ -167,6 +178,29 @@
 </div>
 
 <script>
+async function dispararWhatsAppProspeccao(event, leadId, waUrl) {
+    if (event) event.preventDefault();
+    window.open(waUrl, '_blank');
+    try {
+        const resp = await fetch(`/api/prospeccao/${leadId}/status`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({status: 'Enviado'})
+        });
+        const data = await resp.json();
+        if (data.success && window.showAppToast) {
+            showAppToast('WhatsApp aberto! Lead marcado como Enviado.');
+            const badge = document.getElementById(`badge-status-${leadId}`);
+            if (badge) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold border bg-sky-500/10 text-sky-300 border-sky-500/30';
+                badge.textContent = 'Enviado';
+            }
+        }
+    } catch(e) {
+        console.warn('Erro ao atualizar status', e);
+    }
+}
+
 async function alterarStatus(leadId, newStatus) {
     try {
         const resp = await fetch(`/api/prospeccao/${leadId}/status`, {

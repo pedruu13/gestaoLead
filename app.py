@@ -1058,11 +1058,71 @@ def mensagem_parece_personalizada(mensagem, nome_empresa):
     return menciona_marca and menciona_site
 
 def adicionar_triagem_responsavel(mensagem, is_intl=False):
+    # Retorna a mensagem limpa e direta, evitando aberturas burocráticas que soam como bot
+    return (mensagem or "").strip()
+
+
+def gerar_mensagens_duas_etapas(dados_lead, is_intl=False):
+    """Gera abordagem comercial consultiva em 2 etapas de alta conversão sem clichês robóticos."""
+    nome_bruto = dados_lead.get('Nome') or dados_lead.get('nome') or ''
+    nome_curto = nome_bruto.split(' - ')[0].split('|')[0].strip() or 'Empresa'
+    nicho = dados_lead.get('Nicho') or dados_lead.get('nicho') or 'empresa local'
+    bairro = dados_lead.get('Bairro') or dados_lead.get('bairro') or dados_lead.get('cidade') or ''
+    local = f" em {bairro}" if bairro else ""
+    nota = str(dados_lead.get('Nota Maps') or dados_lead.get('nota') or '5.0')
+    if nota in ('0', '0.0', 'None', ''):
+        nota = '5.0'
+    site = dados_lead.get('Link Inicial') or dados_lead.get('link_inicial') or dados_lead.get('website') or ''
+    tem_site = bool(site and not is_social_or_directory(site))
+
+    tem_doutor = bool(re.search(r'\b(dra?|doutor[a]?|dr[a]?\.)\b', nome_curto, re.IGNORECASE))
+
     if is_intl:
-        abertura = "Hi! Could you please confirm whether this is the contact for the person responsible for marketing or commercial decisions? If this number is used for appointments or reception, could you kindly forward this message to the right person?"
+        if tem_doutor:
+            e1_resp = f"Hi! Is this {nome_curto}'s office{local} or can I speak with the practice manager?"
+            e1_duv = f"Hello! Good morning. I'm reaching out to {nome_curto}'s clinic regarding appointments."
+            e1_com = f"Hi there! Who oversees new patient inquiries for {nome_curto}?"
+        else:
+            e1_resp = f"Hi! Could I speak with the person in charge of customer service at {nome_curto}{local}?"
+            e1_duv = f"Hello! Good morning. Is this {nome_curto}? I had a quick question regarding your services."
+            e1_com = f"Hi! Who handles new business inquiries for {nome_curto}?"
+
+        if not tem_site:
+            e2 = (f"Hi! I'm with PH Digital. We recently analyzed local {nicho} businesses{local} and noticed your stellar "
+                  f"Google rating ({nota}★). Since prospective clients searching for {nome_curto} online don't yet find a dedicated "
+                  f"website to explore your services and book directly, our team prepared a visual website demo tailored for you. "
+                  f"Would it be okay if I shared the preview link for you to review?")
+        else:
+            e2 = (f"Hi! I'm with PH Digital. We reviewed {nome_curto}'s profile on Google ({nota}★). We put together an optimized "
+                  f"visual proposal focused on fast mobile browsing and instant WhatsApp booking. Could I send you a quick preview to look over?")
     else:
-        abertura = "Olá! Este contato é da pessoa responsável pelo comercial ou marketing? Se este número for de agendamento ou recepção, poderia encaminhar esta mensagem para quem cuida dessa área, por favor?"
-    return f"{abertura}\n\n{mensagem}"
+        if tem_doutor:
+            e1_resp = f"Olá, tudo bem? Falo com a equipe da {nome_curto}{local} ou com o próprio responsável?"
+            e1_duv = f"Olá, bom dia! É do consultório da {nome_curto}{local}? Gostaria de tirar uma dúvida sobre novos atendimentos."
+            e1_com = f"Olá, tudo bem? Quem responde pela parte de novos agendamentos da {nome_curto} por aqui?"
+        else:
+            e1_resp = f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome_curto}{local}?"
+            e1_duv = f"Olá, bom dia! É da {nome_curto}? Gostaria de tirar uma dúvida rápida sobre os serviços de vocês."
+            e1_com = f"Olá, tudo bem? Quem responde pelo comercial ou novos clientes da {nome_curto} por aqui?"
+
+        if not tem_site:
+            e2 = (f"Olá! Sou da PH Digital. Nós analisamos a presença de empresas de {nicho}{local} e notamos a excelente "
+                  f"avaliação de vocês no Google ({nota} estrelas). Como vimos que vocês ainda não possuem um site institucional "
+                  f"para apresentar os serviços e facilitar o contato direto de novos clientes, nossa equipe preparou uma demonstração "
+                  f"visual exclusiva de site para a {nome_curto}. Posso te enviar o link da prévia para você avaliar sem compromisso?")
+        else:
+            e2 = (f"Olá! Sou da PH Digital. Acompanhamos o trabalho de destaque da {nome_curto}{local} no Google ({nota} estrelas). "
+                  f"Analisamos o posicionamento online de vocês e desenhamos uma proposta visual focada em experiência mobile rápida e "
+                  f"agendamento direto no WhatsApp. Posso te enviar uma prévia visual demonstrativa para você dar uma olhada?")
+
+    return {
+        "etapa1": e1_resp,
+        "etapa1_variacoes": [e1_resp, e1_duv, e1_com],
+        "etapa2": e2,
+        "consultiva": e2,
+        "direta": e1_resp,
+        "curiosidade": e1_duv,
+    }
 
 def obter_copy_contingencia(dados_lead, vendedor, motivo="", is_intl=False):
     nome_curto = dados_lead.get('Nome', '').split(' - ')[0].split('|')[0].strip()
@@ -1542,18 +1602,38 @@ def render_crm_view(status_scope, crm_view):
     leads = load_leads(status_scope, per_page, (page - 1) * per_page, crm_filters)
     for lead in leads:
         lead["follow_up_state"] = classificar_prazo_followup(lead.get("next_action_at"))
-    contact_payloads = {
-        lead["place_id"]: {
+    contact_payloads = {}
+    for lead in leads:
+        lead_dict = lead_to_raw_data(lead)
+        etapas = gerar_mensagens_duas_etapas(lead_dict)
+        copies = dict(lead.get("copies_pitch") or {})
+        copies["etapa1"] = copies.get("etapa1") or etapas["etapa1"]
+        copies["etapa2"] = copies.get("etapa2") or etapas["etapa2"]
+        if not copies.get("consultiva"):
+            copies["consultiva"] = etapas["consultiva"]
+        if not copies.get("direta"):
+            copies["direta"] = etapas["direta"]
+        if not copies.get("curiosidade"):
+            copies["curiosidade"] = etapas["curiosidade"]
+
+        contact_payloads[lead["place_id"]] = {
             "name": lead.get("nome") or "Lead",
             "whatsapp": lead.get("whatsapp_link") or "",
+            "phone": lead.get("telefone") or "",
             "email": lead.get("email") or "",
-            "copy": lead.get("copy_texto") or "",
-            "copies": lead.get("copies_pitch") or {},
-            "default_mode": lead.get("recommended_pitch_mode") or "consultiva",
-            "contact_label": (lead.get("contact_strategy") or {}).get("label") or "Contato geral",
+            "nicho": lead.get("nicho") or "",
+            "bairro": lead.get("bairro") or "",
+            "nota": str(lead.get("nota") or "5.0"),
+            "status": lead.get("status") or "Novo",
+            "copy": copies.get("etapa1") or lead.get("copy_texto") or etapas["etapa1"],
+            "copies": copies,
+            "etapa1": copies["etapa1"],
+            "etapa1_variacoes": etapas["etapa1_variacoes"],
+            "etapa2": copies["etapa2"],
+            "default_mode": "etapa1",
+            "latest_preview_id": lead.get("latest_preview_id"),
+            "contact_label": (lead.get("contact_strategy") or {}).get("label") or "WhatsApp Comercial",
         }
-        for lead in leads
-    }
     leads_com_site = site_counts[0] or 0
     leads_site_para_auditar = site_counts[1] or 0
     follow_up_counts = {

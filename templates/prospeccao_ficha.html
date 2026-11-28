@@ -813,25 +813,21 @@ function abrirWhatsAppManual() {
     }
     const url = `https://wa.me/55${digits}?text=${encodeURIComponent(msg)}`;
     
-    const etapaNome = etapaAtiva === 1 ? 'Etapa 1 (Primeiro Contato)' : 'Etapa 2 (Apresentação da Prévia)';
-    const querMarcar = confirm(`Deseja abrir o WhatsApp com a ${etapaNome} e atualizar o status comercial?\n\n(Nenhuma mensagem é enviada automaticamente; você ainda revisa na tela do WhatsApp antes de enviar)`);
-    
-    if (querMarcar) {
-        const nextStatus = etapaAtiva === 1 ? 'Enviado' : 'Respondido';
-        fetch(`/api/prospeccao/${LEAD_ID}/status`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({status: nextStatus})
-        }).then(() => {
-            const badge = document.getElementById('top-status-badge');
-            if (badge) {
-                badge.innerText = nextStatus;
-                badge.className = `px-3 py-1 rounded-full text-xs font-bold border ${getBadgeStyleForStatus(nextStatus)}`;
-            }
-            const sel = document.getElementById('status_select');
-            if (sel) sel.value = nextStatus;
-        });
-    }
+    const nextStatus = etapaAtiva === 1 ? 'Enviado' : 'Respondido';
+    fetch(`/api/prospeccao/${LEAD_ID}/status`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status: nextStatus})
+    }).then(() => {
+        const badge = document.getElementById('top-status-badge');
+        if (badge) {
+            badge.innerText = nextStatus;
+            badge.className = `px-3 py-1 rounded-full text-xs font-bold border ${getBadgeStyleForStatus(nextStatus)}`;
+        }
+        const sel = document.getElementById('status_select');
+        if (sel) sel.value = nextStatus;
+        if (window.showAppToast) showAppToast(`WhatsApp aberto! Status atualizado para "${nextStatus}".`);
+    });
     
     window.open(url, '_blank');
 }
