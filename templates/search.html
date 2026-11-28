@@ -1161,12 +1161,20 @@
 
         // Mensagem de Status
         const hintEl = document.getElementById('monitor_status_text');
-        if (camp.status === 'completed' && (camp.queries_completed || 0) > 0) hintEl.textContent = `Busca encerrada após ${camp.queries_completed} consulta(s).`;
+        if (camp.status === 'completed') {
+            if ((camp.qualified_leads || 0) > 0) {
+                hintEl.textContent = `Busca concluída: ${camp.qualified_leads} lead(s) qualificado(s) salvos no CRM após ${camp.queries_completed || 1} consulta(s).`;
+            } else if ((camp.companies_found || 0) > 0) {
+                hintEl.textContent = `Busca concluída: ${camp.companies_found} empresa(s) encontrada(s), mas nenhuma atendeu aos filtros configurados (ex: já possuíam site ou eram duplicadas). Experimente ajustar os filtros.`;
+            } else {
+                hintEl.textContent = `Busca concluída: nenhuma empresa encontrada para este nicho e região.`;
+            }
+        }
         else if (camp.status === 'failed') hintEl.textContent = camp.error || 'A busca falhou antes de executar consultas válidas.';
         else if (camp.status === 'interrupted') hintEl.textContent = camp.error || 'O processo foi interrompido. Clique em continuar para retomar.';
         else if (camp.status === 'paused') hintEl.textContent = 'Campanha pausada pelo operador.';
         else if (camp.status === 'cancelled') hintEl.textContent = 'Campanha cancelada.';
-        else hintEl.textContent = `Processando: ${camp.detailed_status_label}...`;
+        else hintEl.textContent = `Processando: ${camp.detailed_status_label || 'buscando empresas'}...`;
 
         // Amostra de Localidades
         if (camp.locations_preview?.length) {

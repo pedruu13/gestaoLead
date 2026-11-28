@@ -309,6 +309,7 @@ class DiscoveryEngine:
                 stats["tasks_completed"] = task_index + 1
                 checkpoint = {"task_index": task_index + 1, "source_index": 0, "page_token": "", "page_number": 0}
                 self._update_job(job_id, checkpoint=checkpoint, stats=stats)
+                progress(stats, f"Concluída busca: {niche} em {location}.")
             failed_without_results = stats["errors"] > 0 and stats["candidates"] == 0
             self._update_job(job_id, status="failed" if failed_without_results else "completed", checkpoint=checkpoint, stats=stats, finished=True)
         except Exception as error:

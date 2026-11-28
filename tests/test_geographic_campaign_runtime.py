@@ -76,6 +76,21 @@ class TestGeographicCampaignRuntime(unittest.TestCase):
         self.assertEqual(1, detail["queries_completed"])
         self.assertEqual(0, detail["qualified_leads"])
 
+    def test_campaign_completes_when_businesses_found_even_if_queries_stats_omitted(self):
+        campaign = self.create_campaign()
+        campaign_id = campaign["campaign_id"]
+        self.assertTrue(claim_campaign_worker(self.db_name, campaign_id, "worker-a"))
+        complete_location(self.db_name, self.first_location_id(campaign_id), {
+            "encontrados": 9,
+            "salvos": 0,
+        })
+        self.assertTrue(finalize_campaign_if_done(self.db_name, campaign_id))
+        detail = smart_campaign_detail(self.db_name, campaign_id)
+        self.assertEqual("completed", detail["status"])
+        self.assertEqual(9, detail["companies_found"])
+        self.assertEqual(0, detail["qualified_leads"])
+        self.assertGreaterEqual(detail["queries_completed"], 1)
+
     def test_completed_location_recovers_interrupted_parent(self):
         campaign = self.create_campaign()
         campaign_id = campaign["campaign_id"]

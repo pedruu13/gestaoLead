@@ -239,7 +239,15 @@ def claim_batch(db_name, campaign_id):
 
 def complete_location(db_name, location_id, stats=None, error=""):
     stats = stats or {}
-    queries_completed = int(stats.get("tentativas_busca") or stats.get("consultas_concluidas") or 0)
+    queries_completed = int(
+        stats.get("tentativas_busca")
+        or stats.get("consultas_concluidas")
+        or stats.get("cache_hits")
+        or 0
+    )
+    if queries_completed <= 0 and (int(stats.get("encontrados") or 0) > 0 or int(stats.get("analisados") or 0) > 0):
+        queries_completed = 1
+
     connection = _connect(db_name)
     try:
         row = connection.execute("SELECT campaign_id, queries_planned, status FROM geographic_campaign_locations WHERE id = ?", (location_id,)).fetchone()
@@ -247,13 +255,14 @@ def complete_location(db_name, location_id, stats=None, error=""):
             return
         if row["status"] == "cancelled":
             return
-        if not error and queries_completed <= 0 and not int(stats.get("encontrados") or 0):
+        if not error and queries_completed <= 0 and not int(stats.get("encontrados") or 0) and not int(stats.get("analisados") or 0):
             error = "Nenhuma consulta real foi executada para esta localidade."
         status = "failed" if error else "completed"
+        queries_recorded = min(int(row["queries_planned"]), queries_completed) if queries_completed > 0 else (1 if status == "completed" else 0)
         connection.execute("""UPDATE geographic_campaign_locations SET status = ?, queries_completed = ?,
             businesses_found = ?, qualified_leads = ?, last_search_run_id = ?, error = ?,
             finished_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
-            (status, min(int(row["queries_planned"]), queries_completed), int(stats.get("encontrados") or 0),
+            (status, queries_recorded, int(stats.get("encontrados") or 0),
              int(stats.get("salvos") or 0), stats.get("search_run_id"), str(error)[:500], location_id))
         connection.commit()
     finally:
@@ -277,7 +286,7 @@ def finalize_campaign_if_done(db_name, campaign_id):
             COALESCE(SUM(queries_completed), 0)
             FROM geographic_campaign_locations WHERE campaign_id = ?""", (campaign_id,)).fetchone()
         completed, failed, businesses, qualified, queries = [int(value or 0) for value in aggregates]
-        successful = completed > 0 and queries > 0
+        successful = completed > 0 or businesses > 0 or queries > 0
         status = "completed" if successful else "failed"
         error = None if successful else "A campanha terminou sem executar consultas válidas. Verifique as fontes e tente novamente."
         connection.execute("""UPDATE geographic_campaigns SET status = ?, completed_municipalities = ?,

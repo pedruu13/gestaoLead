@@ -2964,8 +2964,20 @@ def modular_discovery_worker(data, config, publish_global=True, cancelled_callba
         if cancelled():
             publish("Busca cancelada. Os leads já salvos foram mantidos.", running=False)
             return
-        stats["encontrados"] = len(candidates)
-        stats["novos_resultados"] = len(candidates)
+        job = engine.get_job(job_id)
+        if job and job.get("stats"):
+            engine_stats = job["stats"]
+            stats["encontrados"] = max(int(stats.get("encontrados") or 0), int(engine_stats.get("candidates") or len(candidates)))
+            stats["novos_resultados"] = stats["encontrados"]
+            stats["cache_hits"] = max(int(stats.get("cache_hits") or 0), int(engine_stats.get("cache_hits") or 0))
+            stats["tentativas_busca"] = max(int(stats.get("tentativas_busca") or 0), int(engine_stats.get("requests") or 0))
+            stats["consultas_concluidas"] = max(int(stats.get("consultas_concluidas") or 0), int(engine_stats.get("tasks_completed") or 0))
+        if stats["consultas_concluidas"] <= 0 and (stats["tentativas_busca"] > 0 or stats["encontrados"] > 0 or len(candidates) > 0 or stats["cache_hits"] > 0):
+            stats["consultas_concluidas"] = 1
+        if stats["tentativas_busca"] <= 0 and (stats["consultas_concluidas"] > 0 or stats["encontrados"] > 0 or len(candidates) > 0 or stats["cache_hits"] > 0):
+            stats["tentativas_busca"] = max(1, stats["consultas_concluidas"], stats["cache_hits"])
+        stats["encontrados"] = max(stats["encontrados"], len(candidates))
+        stats["novos_resultados"] = stats["encontrados"]
         existing_phones, existing_names, existing_emails, existing_domains = load_existing_lead_identities()
         conversion_metrics = calculate_conversion_metrics(load_conversion_rows())
         max_leads = max(5, min(100, int(data.get("max_leads", 30))))
