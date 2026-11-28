@@ -847,6 +847,228 @@ body {
 @media(max-width:1050px){.delivery-composer__body{grid-template-columns:1fr}.delivery-preview-card{border-right:0;border-bottom:1px solid var(--delivery-line)}.delivery-preview-card__artwork{min-height:380px}}
 @media(max-width:680px){.delivery-composer{border-radius:13px}.delivery-composer__header{align-items:flex-start;flex-direction:column;padding:19px}.delivery-composer__header h2{font-size:19px}.delivery-progress{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.delivery-progress span{justify-content:center;padding:7px 5px}.delivery-preview-card{padding:10px}.delivery-preview-card__bar{gap:7px}.delivery-preview-card__bar>span:nth-child(2){display:none}.delivery-preview-card__artwork{min-height:auto;aspect-ratio:1}.delivery-preview-card__artwork img{max-height:none}.delivery-preview-card__artwork>span{display:none}.delivery-preview-card__footer{align-items:flex-start;flex-direction:column;padding:12px 2px 2px}.delivery-preview-card__tools{width:100%;display:grid;grid-template-columns:1fr 1fr}.delivery-preview-card__tools a{justify-content:center;min-height:40px}.delivery-message-card{padding:18px}.delivery-message-card__heading button span{display:none}.delivery-message-card__editor textarea{min-height:190px}.delivery-message-card__editor>div{align-items:flex-start;flex-direction:column}.delivery-action-dock{display:grid;grid-template-columns:1fr;padding:14px}.delivery-action-dock__summary{margin:0 0 4px}.delivery-channel select{width:100%;min-height:44px}.delivery-mode-grid{display:grid;grid-template-columns:1fr}.delivery-mode{min-height:58px}.delivery-action-dock__primary,.delivery-action-dock__confirm{width:100%;justify-content:center;min-height:48px}.delivery-empty-state{padding:32px 18px}.delivery-empty-state__actions{width:100%;display:grid;grid-template-columns:1fr}.delivery-empty-state__actions button,.delivery-empty-state__actions a{justify-content:center;min-height:46px}}
 
+/* ==========================================================================
+   COMPONENTES WATERMELON UI & AVARA UI — CARDÁPIO SUGGEST
+   ========================================================================== */
+
+/* 1. Watermelon UI: Interactive Badges & Status Pills (Ref: https://ui.watermelon.sh/components/badge) */
+.gl-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 9999px;
+    background-color: rgba(24, 27, 32, 0.8);
+    border: 1px solid var(--gl-border);
+    color: var(--gl-text-subtle);
+    transition: color var(--gl-transition-fast), border-color var(--gl-transition-fast), background-color var(--gl-transition-fast);
+    user-select: none;
+}
+.gl-badge-pill:hover {
+    border-color: var(--gl-border-strong);
+    color: var(--gl-text);
+}
+.gl-badge-pill--success {
+    background-color: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.25);
+    color: #4ADE80;
+}
+.gl-badge-pill--info {
+    background-color: rgba(96, 165, 250, 0.1);
+    border-color: rgba(96, 165, 250, 0.25);
+    color: #93C5FD;
+}
+.gl-badge-pill--warning {
+    background-color: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.25);
+    color: #FCD34D;
+}
+.gl-badge-pill--purple {
+    background-color: rgba(168, 85, 247, 0.1);
+    border-color: rgba(168, 85, 247, 0.25);
+    color: #C084FC;
+}
+.gl-badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+    display: inline-block;
+    position: relative;
+}
+.gl-badge-dot--pulse::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background-color: inherit;
+    opacity: 0.6;
+    animation: gl-dot-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes gl-dot-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.6; }
+    50% { transform: scale(1.8); opacity: 0; }
+}
+
+/* 2. Watermelon UI: Clean Dark Feature Cards (Ref: https://ui.watermelon.sh/components/card) */
+.gl-card-feature {
+    background: rgba(24, 27, 32, 0.7);
+    border: 1px solid rgba(42, 47, 56, 0.85);
+    border-radius: var(--gl-radius-md);
+    padding: 16px;
+    transition: background-color var(--gl-transition-fast), border-color var(--gl-transition-fast), transform var(--gl-transition-fast), box-shadow var(--gl-transition-fast);
+}
+.gl-card-feature:hover {
+    border-color: rgba(96, 165, 250, 0.4);
+    background: rgba(24, 27, 32, 0.95);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
+}
+.gl-card-feature__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--gl-radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    margin-bottom: 12px;
+    background-color: rgba(96, 165, 250, 0.1);
+    color: var(--gl-accent);
+    border: 1px solid rgba(96, 165, 250, 0.2);
+}
+
+/* 3. Avara UI: Shimmer Button (Ref: https://avaraui.com) */
+.avara-shimmer-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: #2563EB;
+    border: 1px solid #60A5FA;
+    border-radius: var(--gl-radius-sm);
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    transition: transform var(--gl-transition-fast), box-shadow var(--gl-transition-fast), background-color var(--gl-transition-fast);
+}
+.avara-shimmer-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+    transform: skewX(-20deg);
+    animation: avara-shimmer 3s ease-in-out infinite;
+}
+@keyframes avara-shimmer {
+    0% { left: -100%; }
+    40%, 100% { left: 160%; }
+}
+.avara-shimmer-btn:hover {
+    background: #1D4ED8;
+    border-color: #93C5FD;
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.45);
+    transform: translateY(-1px);
+}
+.avara-shimmer-btn:active {
+    transform: translateY(0);
+}
+
+/* 4. Watermelon UI: Capitalio Metrics & Quick Actions (Ref: https://ui.watermelon.sh/dashboard/capitalio-dashboard) */
+.capitalio-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.capitalio-kpi-card {
+    background-color: var(--gl-surface);
+    border: 1px solid var(--gl-border);
+    border-radius: var(--gl-radius-md);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color var(--gl-transition-fast), box-shadow var(--gl-transition-fast);
+}
+.capitalio-kpi-card:hover {
+    border-color: var(--gl-border-strong);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.capitalio-kpi-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.capitalio-kpi-card__title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gl-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.capitalio-kpi-card__value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--gl-text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+.capitalio-kpi-card__badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* 5. Watermelon UI: Command Palette / Kbd Navigation (Ref: https://ui.watermelon.sh/components/data-table) */
+.gl-search-command {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+.gl-search-command input {
+    width: 100%;
+    padding-left: 36px !important;
+    padding-right: 64px !important;
+    height: 38px;
+    background-color: var(--gl-surface-subtle);
+    border: 1px solid var(--gl-border);
+    border-radius: var(--gl-radius-sm);
+    color: var(--gl-text);
+    font-size: 12px;
+    transition: border-color var(--gl-transition-fast), box-shadow var(--gl-transition-fast);
+}
+.gl-search-command input:focus {
+    border-color: var(--gl-border-focus);
+    box-shadow: 0 0 0 2px var(--gl-accent-glow);
+    outline: none;
+}
+.gl-search-command__icon {
+    position: absolute;
+    left: 12px;
+    color: var(--gl-text-subtle);
+    pointer-events: none;
+    font-size: 12px;
+}
+.gl-search-command__kbd {
+    position: absolute;
+    right: 8px;
+    pointer-events: none;
+}
+
 .lucide { display: inline-block; flex: 0 0 auto; }
 
 @media (prefers-reduced-motion: reduce) {
