@@ -168,14 +168,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Substituição do domínio amador do Canva por um site profissional próprio (.com.br), transmitindo autoridade médica imediata e aumentando a taxa de fechamento de pacientes particulares."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Francielle ou com a responsável pelo atendimento da Euphoria Estética em Limeira?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Francielle ou com a responsável pelo atendimento da Euphoria Estética em Limeira?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Francielle ou com a responsável pelo atendimento da Euphoria Estética?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Francielle ou com a responsável pelo atendimento da Euphoria Estética?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com a Dra. Francielle ou com a responsável pelo atendimento da Euphoria Estética em Limeira?",
-                "Olá, bom dia! É da clínica Euphoria Estética na Rua Ceará, gostaria de falar com a responsável pelos agendamentos?",
+                "Olá, tudo bem? Falo com a Dra. Francielle ou com a responsável pelo atendimento da Euphoria Estética?",
+                "Olá, bom dia! É da clínica Euphoria Estética, gostaria de falar com a responsável pelos agendamentos?",
                 "Olá, tudo bem? Quem responde pela parte de novos atendimentos da Euphoria Estética por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Analisamos a presença online de clínicas de estética em Limeira e notamos a qualidade dos procedimentos da Euphoria, mas que a divulgação hoje é feita por um link do Canva. Para procedimentos de estética avançada e harmonização, um site institucional próprio (.com.br) transmite muito mais segurança e autoridade para atrair pacientes particulares. Preparamos uma demonstração visual de página clínica para a Euphoria. Posso lhe enviar o link da prévia para você avaliar sem compromisso?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Analisamos a presença online de clínicas de estética e notamos a qualidade dos procedimentos da Euphoria, mas que a divulgação hoje é feita por um link do Canva. Para procedimentos de estética avançada e harmonização, um site institucional próprio (.com.br) transmite muito mais segurança e autoridade para atrair pacientes particulares. Preparamos uma demonstração visual de página clínica para a Euphoria. Posso lhe enviar o link da prévia para você avaliar sem compromisso?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -226,14 +226,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Apresentação detalhada da capacitação biomédica, filtrando pacientes que buscam procedimentos particulares de alto padrão e dispensando explicações repetitivas no WhatsApp."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Rafaelle ou com o atendimento do consultório em Indaiatuba?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Rafaelle ou com o atendimento do consultório em Indaiatuba?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Rafaelle ou com o atendimento do consultório?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Rafaelle ou com o atendimento do consultório?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com a Dra. Rafaelle ou com o atendimento do consultório em Indaiatuba?",
-                "Olá, bom dia! É do consultório da Dra. Rafaelle Lúcia na Rua Humaitá, gostaria de confirmar se falo com a responsável.",
+                "Olá, tudo bem? Falo com a Dra. Rafaelle ou com o atendimento do consultório?",
+                "Olá, bom dia! É do consultório da Dra. Rafaelle Lúcia, gostaria de confirmar se falo com a responsável.",
                 "Olá! Quem responde pelos agendamentos e contato institucional da clínica da Dra. Rafaelle por aqui?"
 ],
-            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos páginas profissionais para profissionais da saúde e estética. Pensei em uma apresentação online que ajude a reunir os procedimentos de harmonização e facilite o agendamento de consultas do consultório em Indaiatuba. Preparei uma demonstração visual dessa proposta e gostaria de apresentar a vocês.",
+            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos páginas profissionais para profissionais da saúde e estética. Pensei em uma apresentação online que ajude a reunir os procedimentos de harmonização e facilite o agendamento de consultas do consultório. Preparei uma demonstração visual dessa proposta e gostaria de apresentar a vocês.",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -286,10 +286,10 @@ def get_category_a_leads_data():
             "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Sarah ou com a responsável pelo atendimento da Amabille Estética?",
             "variacoes_etapa1": [
                 "Olá, tudo bem? Falo com a Dra. Sarah ou com a responsável pelo atendimento da Amabille Estética?",
-                "Olá, boa tarde! É da clínica Amabille na Av. Fábio Roberto Barnabé, gostaria de falar com a administração.",
+                "Olá, boa tarde! É da clínica Amabille, gostaria de falar com a administração.",
                 "Olá, tudo bem? Quem responde pelo setor de agendamentos e novos pacientes da Amabille por aqui?"
 ],
-            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos páginas profissionais para clínicas de estética. Pensei em uma estrutura online que ajude a apresentar os tratamentos da Amabille Estética de forma clara para quem busca atendimento em Indaiatuba. Preparei uma demonstração visual desse modelo e gostaria de apresentar a vocês.",
+            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos páginas profissionais para clínicas de estética. Pensei em uma estrutura online que ajude a apresentar os tratamentos da Amabille Estética de forma clara para quem busca atendimento. Preparei uma demonstração visual desse modelo e gostaria de apresentar a vocês.",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -338,14 +338,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Presença online profissional estruturada com SEO local para indexar no Google de Indaiatuba e direcionar contatos qualificados diretamente para o WhatsApp do consultório."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Daniela Andrade ou com a recepção do consultório em Indaiatuba?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Daniela Andrade ou com a recepção do consultório em Indaiatuba?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Daniela Andrade ou com a recepção do consultório?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Daniela Andrade ou com a recepção do consultório?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com a Dra. Daniela Andrade ou com a recepção do consultório em Indaiatuba?",
-                "Olá, bom dia! É do consultório da Dra. Daniela na Rua Sete de Setembro, gostaria de falar com a responsável.",
+                "Olá, tudo bem? Falo com a Dra. Daniela Andrade ou com a recepção do consultório?",
+                "Olá, bom dia! É do consultório da Dra. Daniela, gostaria de falar com a responsável.",
                 "Olá! Quem cuida dos atendimentos e novos agendamentos do consultório da Dra. Daniela por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Vimos as ótimas avaliações do seu consultório na Vila Sfeir em Indaiatuba na área de harmonização facial e corporal. Identificamos que o consultório ainda não possui um site próprio nas buscas do Google na região, onde muitos pacientes pesquisam por tratamentos estéticos. Montamos uma demonstração de página de autoridade clínica para o seu consultório. Posso compartilhar o link com você para avaliar?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Vimos as ótimas avaliações do seu consultório na área de harmonização facial e corporal. Identificamos que o consultório ainda não possui um site próprio nas buscas do Google, onde muitos pacientes pesquisam por tratamentos estéticos. Montamos uma demonstração de página de autoridade clínica para o seu consultório. Posso compartilhar o link com você para avaliar?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -394,14 +394,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Desmistificação do tratamento de canal e valorização da harmonização facial, gerando confiança para pacientes com dores agudas ou que buscam estética dental avançada."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Bruna Madeira ou com a recepção do consultório em Limeira?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Bruna Madeira ou com a recepção do consultório em Limeira?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Bruna Madeira ou com a recepção do consultório?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Bruna Madeira ou com a recepção do consultório?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com a Dra. Bruna Madeira ou com a recepção do consultório em Limeira?",
-                "Olá, bom dia! É do consultório odontológico da Dra. Bruna na Rua Sergipe, gostaria de falar com a responsável.",
+                "Olá, tudo bem? Falo com a Dra. Bruna Madeira ou com a recepção do consultório?",
+                "Olá, bom dia! É do consultório odontológico da Dra. Bruna, gostaria de falar com a responsável.",
                 "Olá! Quem coordena os agendamentos e o atendimento do consultório da Dra. Bruna por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Vimos a atuação do seu consultório na Vila Cristovam em Limeira, unindo endodontia especializada e harmonização facial. Procedimentos odontológicos de alta precisão convertem muito melhor quando o paciente encontra uma página própria explicando a segurança e a tecnologia do consultório. Desenhamos uma prévia demonstrativa de site para o consultório. Teria um minuto para ver como ficou?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Acompanhamos a atuação do seu consultório, unindo endodontia especializada e harmonização facial. Procedimentos odontológicos de alta precisão convertem muito melhor quando o paciente encontra uma página própria explicando a segurança e a tecnologia do consultório. Desenhamos uma prévia demonstrativa de site para o consultório. Teria um minuto para ver como ficou?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -450,14 +450,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Captação ativa de pacientes particulares na região sul de Curitiba que pesquisam por implantes e ortodontia no Google, reduzindo a dependência de convênios."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Gostaria de falar com o responsável pela administração ou atendimento do CMO Odontologia no Sítio Cercado.",
-            "mensagem_etapa1": "Olá, tudo bem? Gostaria de falar com o responsável pela administração ou atendimento do CMO Odontologia no Sítio Cercado.",
+            "mensagem_whatsapp": "Olá, tudo bem? Gostaria de falar com o responsável pela administração ou atendimento do CMO Odontologia.",
+            "mensagem_etapa1": "Olá, tudo bem? Gostaria de falar com o responsável pela administração ou atendimento do CMO Odontologia.",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Gostaria de falar com o responsável pela administração ou atendimento do CMO Odontologia no Sítio Cercado.",
-                "Olá, bom dia! É da clínica CMO Odontologia na Rua Izaac Ferreira da Cruz, este canal fala com a coordenação?",
+                "Olá, tudo bem? Gostaria de falar com o responsável pela administração ou atendimento do CMO Odontologia.",
+                "Olá, bom dia! É da clínica CMO Odontologia, este canal fala com a coordenação?",
                 "Olá! Quem responde pela parte de captação de novos pacientes e gestão do CMO Odontologia por aqui?"
 ],
-            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos sites profissionais para clínicas odontológicas. Pensei em um portal que ajude a apresentar as especialidades de atendimento e facilite o agendamento de consultas do CMO no Sítio Cercado. Preparei uma demonstração visual dessa estrutura e gostaria de apresentar a vocês.",
+            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos sites profissionais para clínicas odontológicas. Pensei em um portal que ajude a apresentar as especialidades de atendimento e facilite o agendamento de consultas do CMO Odontologia. Preparei uma demonstração visual dessa estrutura e gostaria de apresentar a vocês.",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -506,14 +506,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Apresentação visual de qualidade de alto padrão com formulário direto para solicitação de medição, acelerando o fechamento de contratos de R$ 10.000 a R$ 40.000."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com o responsável pelos orçamentos da Marcenaria Sua Casa em Contagem?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com o responsável pelos orçamentos da Marcenaria Sua Casa em Contagem?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com o responsável pelos orçamentos da Marcenaria Sua Casa?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com o responsável pelos orçamentos da Marcenaria Sua Casa?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com o responsável pelos orçamentos da Marcenaria Sua Casa em Contagem?",
-                "Olá, bom dia! É da fábrica da Marcenaria Sua Casa no Bairro Inconfidentes, gostaria de falar com o responsável comercial.",
+                "Olá, tudo bem? Falo com o responsável pelos orçamentos da Marcenaria Sua Casa?",
+                "Olá, bom dia! É da fábrica da Marcenaria Sua Casa, gostaria de falar com o responsável comercial.",
                 "Olá, tudo bem? Quem responde pelos orçamentos de móveis sob medida da Marcenaria Sua Casa por aqui?"
 ],
-            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos sites profissionais para marcenarias e fabricantes de móveis sob medida. Pensei em um catálogo online por ambientes que ajude a apresentar os projetos de móveis planejados e facilite pedidos de orçamento em Contagem. Preparei uma demonstração visual desse formato e gostaria de apresentar a vocês.",
+            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos sites profissionais para marcenarias e fabricantes de móveis sob medida. Pensei em um catálogo online por ambientes que ajude a apresentar os projetos de móveis planejados e facilite pedidos de orçamento. Preparei uma demonstração visual desse formato e gostaria de apresentar a vocês.",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -562,14 +562,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Canal profissional para arquitetos e clientes finais enviarem plantas em PDF/DWG diretamente para a equipe técnica orçar com agilidade."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com o responsável pelos projetos e orçamentos da Linear Móveis em Palhoça?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com o responsável pelos projetos e orçamentos da Linear Móveis em Palhoça?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com o responsável pelos projetos e orçamentos da Linear Móveis?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com o responsável pelos projetos e orçamentos da Linear Móveis?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com o responsável pelos projetos e orçamentos da Linear Móveis em Palhoça?",
-                "Olá, bom dia! É da marcenaria Linear Móveis na Rua Maria Basílio, gostaria de falar com o responsável comercial.",
+                "Olá, tudo bem? Falo com o responsável pelos projetos e orçamentos da Linear Móveis?",
+                "Olá, bom dia! É da marcenaria Linear Móveis, gostaria de falar com o responsável comercial.",
                 "Olá! Quem coordena o atendimento a clientes e arquitetos da Linear Móveis por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Vimos a estrutura fabril da Linear Móveis em Palhoça e a qualidade dos projetos executados na Grande Florianópolis. Muitas construtoras, arquitetos e proprietários buscam fábricas consolidadas pelo Google e precisam de um canal formal para envio de plantas. Criamos uma demonstração de catálogo institucional para a Linear Móveis. Posso te enviar o link da proposta para você dar uma olhada?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Acompanhamos a qualidade dos projetos executados pela Linear Móveis. Muitas construtoras, arquitetos e proprietários buscam fábricas consolidadas pelo Google e precisam de um canal formal para envio de plantas. Criamos uma demonstração de catálogo institucional para a Linear Móveis. Posso te enviar o link da proposta para você dar uma olhada?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -618,14 +618,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Filtro inicial de orçamentos por tipo de ambiente e estilo de acabamento, acelerando o fechamento com clientes de condomínios fechados da região."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com o responsável pelo atendimento e orçamentos da S12 Design em Palhoça?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com o responsável pelo atendimento e orçamentos da S12 Design em Palhoça?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com o responsável pelo atendimento e orçamentos da S12 Design?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com o responsável pelo atendimento e orçamentos da S12 Design?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com o responsável pelo atendimento e orçamentos da S12 Design em Palhoça?",
-                "Olá, boa tarde! É do studio S12 Design no Bairro Rio Grande, gostaria de falar com a administração.",
+                "Olá, tudo bem? Falo com o responsável pelo atendimento e orçamentos da S12 Design?",
+                "Olá, boa tarde! É do estúdio S12 Design, gostaria de falar com a administração.",
                 "Olá! Quem cuida dos orçamentos de projetos sob medida da S12 Design por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Acompanhamos o padrão de acabamento dos ambientes sob medida que a S12 Design produz em Palhoça. Notamos que vocês recebem clientes principalmente pelo Instagram, sem uma página estruturada que valorize o design e qualifique os pedidos de orçamento por ambiente. Preparamos uma demonstração visual de site pensada para o estúdio de vocês. Teria interesse em ver o link da prévia?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Acompanhamos o padrão de acabamento dos ambientes sob medida que a S12 Design produz. Notamos que vocês recebem clientes principalmente pelo Instagram, sem uma página estruturada que valorize o design e qualifique os pedidos de orçamento por ambiente. Preparamos uma demonstração visual de site pensada para o estúdio de vocês. Teria interesse em ver o link da prévia?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -678,10 +678,10 @@ def get_category_a_leads_data():
             "mensagem_etapa1": "Olá, tudo bem? Falo com o responsável pelos orçamentos da Marcenaria Americana?",
             "variacoes_etapa1": [
                 "Olá, tudo bem? Falo com o responsável pelos orçamentos da Marcenaria Americana?",
-                "Olá, bom dia! É da Marcenaria Americana na Rua Antônio Fornaziero, gostaria de falar com o responsável pela empresa.",
+                "Olá, bom dia! É da Marcenaria Americana, gostaria de falar com o responsável pela empresa.",
                 "Olá! Quem responde pelos novos pedidos e visitas técnicas de móveis planejados por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Vimos o trabalho de móveis planejados de vocês em Americana e o histórico de entregas na região. Clientes que procuram marcenaria de confiança no Google muitas vezes não encontram um catálogo oficial com os ambientes prontos e solicitação de orçamento. Criamos uma demonstração visual de site para a Marcenaria Americana. Posso te enviar o link da prévia para você conhecer sem compromisso?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Vimos o trabalho de móveis planejados de vocês e o padrão de acabamento dos projetos. Clientes que procuram marcenaria de confiança no Google muitas vezes não encontram um catálogo oficial com os ambientes prontos e solicitação de orçamento. Criamos uma demonstração visual de site para a Marcenaria Americana. Posso te enviar o link da prévia para você conhecer sem compromisso?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -730,14 +730,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Foco na aula experimental como isca de alta conversão, gerando fluxo constante de novas matrículas recorrentes."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Camila ou com a coordenação do Studio de Pilates no Barreiro?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Camila ou com a coordenação do Studio de Pilates no Barreiro?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Camila ou com a coordenação do Studio de Pilates?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Camila ou com a coordenação do Studio de Pilates?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com a Dra. Camila ou com a coordenação do Studio de Pilates no Barreiro?",
-                "Olá, bom dia! É do Studio Camila Nascimento na Rua Madre Paulina, gostaria de confirmar se este é o contato da responsável.",
+                "Olá, tudo bem? Falo com a Dra. Camila ou com a coordenação do Studio de Pilates?",
+                "Olá, bom dia! É do Studio Camila Nascimento, gostaria de confirmar se este é o contato da responsável.",
                 "Olá! Quem coordena as novas turmas e o atendimento de alunas de pilates por aqui?"
 ],
-            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos páginas profissionais para estúdios de pilates e fisioterapia. Pensei em uma apresentação online que ajude a mostrar as modalidades do Studio Camila Nascimento e facilite o agendamento de aulas no Barreiro. Preparei uma demonstração visual dessa página e gostaria de apresentar a vocês.",
+            "mensagem_etapa2": "Sou da PH DIGITAL e desenvolvemos páginas profissionais para estúdios de pilates e fisioterapia. Pensei em uma apresentação online que ajude a mostrar as modalidades do Studio Camila Nascimento e facilite o agendamento de aulas. Preparei uma demonstração visual dessa página e gostaria de apresentar a vocês.",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -786,14 +786,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Estratégia de precificação e atração de alunos particulares que valorizam atendimento personalizado e garantem previsibilidade financeira para o estúdio."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com a coordenação ou responsável pelo atendimento da UP Fisio no Barreiro?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com a coordenação ou responsável pelo atendimento da UP Fisio no Barreiro?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com a coordenação ou responsável pelo atendimento da UP Fisio?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com a coordenação ou responsável pelo atendimento da UP Fisio?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com a coordenação ou responsável pelo atendimento da UP Fisio no Barreiro?",
-                "Olá, bom dia! É da UP Fisio na Rua Aparecida Feitosa Furtado, gostaria de falar com o responsável pelo espaço.",
+                "Olá, tudo bem? Falo com a coordenação ou responsável pelo atendimento da UP Fisio?",
+                "Olá, bom dia! É da UP Fisio, gostaria de falar com o responsável pelo espaço.",
                 "Olá! Quem responde pela parte de matrículas e gestão do estúdio de pilates por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Analisamos clínicas de reabilitação e pilates no Barreiro e conhecemos a estrutura da UP Fisio na Rua Aparecida Feitosa Furtado. Notamos que vocês atendem aplicativos corporativos, mas ainda não possuem um site institucional focado em captar alunos particulares para planos semestrais e anuais no Google. Criamos uma demonstração visual de página para a clínica. Posso te enviar o link para você conhecer?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Analisamos clínicas de reabilitação e pilates e conhecemos a qualidade da estrutura da UP Fisio. Notamos que vocês atendem aplicativos corporativos, mas ainda não possuem um site institucional focado em captar alunos particulares para planos semestrais e anuais no Google. Criamos uma demonstração visual de página para a clínica. Posso te enviar o link para você conhecer?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -842,14 +842,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Exibição clara das vagas nos horários de pico, gerando senso de urgência para fechamento imediato da aula teste."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Déborah ou com a responsável pelo Studio de Pilates no Miramar?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com a Déborah ou com a responsável pelo Studio de Pilates no Miramar?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Déborah ou com a responsável pelo Studio de Pilates?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com a Déborah ou com a responsável pelo Studio de Pilates?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com a Déborah ou com a responsável pelo Studio de Pilates no Miramar?",
-                "Olá, bom dia! É do Studio de Pilates na Rua Eridano no Barreiro, gostaria de falar com a Déborah.",
+                "Olá, tudo bem? Falo com a Déborah ou com a responsável pelo Studio de Pilates?",
+                "Olá, bom dia! É do Studio de Pilates Déborah Rodrigues, gostaria de falar com a Déborah.",
                 "Olá, tudo bem? Quem cuida das novas matrículas e horários do estúdio por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Vimos o estúdio de pilates de vocês no Bairro Miramar em Belo Horizonte e o atendimento em dois turnos. Como muitas alunas buscam horários de manhã ou à noite, ter uma página que mostre as turmas e permita solicitar uma aula teste poupa muito tempo de explicação no WhatsApp. Desenhamos uma demonstração visual exclusiva para o estúdio. Posso te enviar o link para dar uma olhada?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Vimos o estúdio de pilates de vocês e o atendimento em dois turnos. Como muitas alunas buscam horários de manhã ou à noite, ter uma página que mostre as turmas e permita solicitar uma aula teste poupa muito tempo de explicação no WhatsApp. Desenhamos uma demonstração visual exclusiva para o estúdio. Posso te enviar o link para dar uma olhada?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -898,14 +898,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Foco terapêutico na dor do paciente, posicionando Tiago Magno como autoridade médica em coluna no Barreiro."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com o Dr. Tiago Magno ou com a recepção do estúdio de pilates no Barreiro?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com o Dr. Tiago Magno ou com a recepção do estúdio de pilates no Barreiro?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com o Dr. Tiago Magno ou com a recepção do estúdio de pilates?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com o Dr. Tiago Magno ou com a recepção do estúdio de pilates?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com o Dr. Tiago Magno ou com a recepção do estúdio de pilates no Barreiro?",
-                "Olá, bom dia! É do estúdio na Rua José Balbino Vieira no Brasil Industrial, gostaria de falar com o Tiago.",
+                "Olá, tudo bem? Falo com o Dr. Tiago Magno ou com a recepção do estúdio de pilates?",
+                "Olá, bom dia! É do estúdio de pilates, gostaria de falar com o Tiago.",
                 "Olá! Quem responde pelos agendamentos de avaliações posturais e pilates por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Encontramos seu estúdio no Brasil Industrial no Barreiro e o trabalho especializado em reabilitação da coluna e postura. Pacientes com dor crônica costumam pesquisar muito antes de agendar e uma página própria detalhando a metodologia transmite a tranquilidade necessária para marcarem uma consulta. Preparamos uma demonstração visual pensada para o seu estúdio. Gostaria de receber o link para conhecer?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Encontramos seu estúdio e o trabalho especializado em reabilitação da coluna e postura. Pacientes com dor crônica costumam pesquisar muito antes de agendar e uma página própria detalhando a metodologia transmite a tranquilidade necessária para marcarem uma consulta. Preparamos uma demonstração visual pensada para o seu estúdio. Gostaria de receber o link para conhecer?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -954,14 +954,14 @@ def get_category_a_leads_data():
                 ],
                 "diferencial_conversao": "Eliminação do atrito do DDD 11, demonstrando que o consultório opera ativamente na cidade com endereço físico e atendimento regular."
             },
-            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Fernanda Oliveira ou com a recepção do consultório em Indaiatuba?",
-            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Fernanda Oliveira ou com a recepção do consultório em Indaiatuba?",
+            "mensagem_whatsapp": "Olá, tudo bem? Falo com a Dra. Fernanda Oliveira ou com a recepção do consultório?",
+            "mensagem_etapa1": "Olá, tudo bem? Falo com a Dra. Fernanda Oliveira ou com a recepção do consultório?",
             "variacoes_etapa1": [
-                "Olá, tudo bem? Falo com a Dra. Fernanda Oliveira ou com a recepção do consultório em Indaiatuba?",
-                "Olá, boa tarde! É do consultório da Dra. Fernanda na Rua Leonor de Barros, gostaria de confirmar se falo com a responsável.",
+                "Olá, tudo bem? Falo com a Dra. Fernanda Oliveira ou com a recepção do consultório?",
+                "Olá, boa tarde! É do consultório da Dra. Fernanda, gostaria de confirmar se falo com a responsável.",
                 "Olá! Quem cuida dos atendimentos e consultas de harmonização facial da Dra. Fernanda por aqui?"
 ],
-            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Acompanhamos o padrão do seu consultório de harmonização facial na Vila Magalhães em Indaiatuba. Como o seu contato utiliza DDD 11, ter uma página própria (.com.br) destacando o endereço físico e os procedimentos em Indaiatuba elimina qualquer desconfiança de pacientes locais e fortalece a captação na cidade. Criamos uma prévia demonstrativa de landing page para o seu consultório. Posso te enviar o link para você avaliar?",
+            "mensagem_etapa2": "Olá! Sou da PH DIGITAL. Acompanhamos o padrão do seu consultório de harmonização facial. Ter uma página própria (.com.br) destacando a excelência dos procedimentos do consultório fortalece a captação de pacientes particulares. Criamos uma prévia demonstrativa de landing page para o consultório. Posso te enviar o link para você avaliar?",
             "etapa_ativa": 1,
             "briefing_visual": {
                 "paleta_cores": {
@@ -1094,7 +1094,6 @@ def sync_leads_into_prospecting_queue(db_target=DB_NAME):
             nome = lead.get("nome") or "Empresa"
             nicho = lead.get("nicho") or "Comércio/Serviços"
             bairro = lead.get("bairro") or ""
-            local = f" em {bairro}" if bairro else ""
             nota = str(lead.get("nota") or "5.0")
             if nota in ("0", "0.0", "None", ""):
                 nota = "5.0"
@@ -1105,34 +1104,35 @@ def sync_leads_into_prospecting_queue(db_target=DB_NAME):
             tem_site = bool(website and "instagram.com" not in website.lower() and "facebook.com" not in website.lower())
             
             tem_doutor = bool(re.search(r'\b(dra?|doutor[a]?|dr[a]?\.)\b', nome, re.IGNORECASE))
+            artigo = "do" if re.search(r'\b(dr|doutor)\b', nome, re.IGNORECASE) else "da"
             if tem_doutor:
-                msg_e1 = f"Olá, tudo bem? Falo com a equipe da {nome}{local} ou com o próprio responsável?"
+                msg_e1 = f"Olá, tudo bem? Falo com a equipe {artigo} {nome} ou com o próprio responsável?"
                 var_e1 = [
-                    f"Olá, tudo bem? Falo com a equipe da {nome}{local} ou com o próprio responsável?",
-                    f"Olá, bom dia! É do consultório da {nome}{local}? Gostaria de tirar uma dúvida sobre novos atendimentos.",
-                    f"Olá, tudo bem? Quem responde pela parte de novos agendamentos da {nome} por aqui?"
+                    f"Olá, tudo bem? Falo com a equipe {artigo} {nome} ou com o próprio responsável?",
+                    f"Olá, bom dia! É do consultório {artigo} {nome}, gostaria de tirar uma dúvida sobre novos atendimentos.",
+                    f"Olá, tudo bem? Quem responde pela parte de novos agendamentos {artigo} {nome} por aqui?"
                 ]
             else:
-                msg_e1 = f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome}{local}?"
+                msg_e1 = f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome}?"
                 var_e1 = [
-                    f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome}{local}?",
-                    f"Olá, bom dia! É da {nome}? Gostaria de tirar uma dúvida rápida sobre os serviços de vocês.",
+                    f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome}?",
+                    f"Olá, bom dia! É da {nome}, gostaria de tirar uma dúvida rápida sobre os serviços de vocês.",
                     f"Olá, tudo bem? Quem responde pelo comercial ou novos clientes da {nome} por aqui?"
                 ]
 
             if not tem_site:
-                msg_e2 = (f"Olá! Sou da PH Digital. Nós analisamos a presença de empresas de {nicho}{local} e notamos a excelente "
+                msg_e2 = (f"Olá! Sou da PH Digital. Nós analisamos a presença de empresas de {nicho} e notamos a excelente "
                           f"avaliação de vocês no Google ({nota} estrelas). Como vimos que vocês ainda não possuem um site institucional "
                           f"para apresentar os serviços e facilitar o contato direto de novos clientes, nossa equipe preparou uma demonstração "
                           f"visual exclusiva de site para a {nome}. Posso te enviar o link da prévia para você avaliar sem compromisso?")
             else:
-                msg_e2 = (f"Olá! Sou da PH Digital. Acompanhamos o trabalho de destaque da {nome}{local} no Google ({nota} estrelas). "
+                msg_e2 = (f"Olá! Sou da PH Digital. Acompanhamos o trabalho de destaque da {nome} no Google ({nota} estrelas). "
                           f"Analisamos o posicionamento online de vocês e desenhamos uma proposta visual focada em experiência mobile rápida e "
                           f"agendamento direto no WhatsApp. Posso te enviar uma prévia visual demonstrativa para você dar uma olhada?")
 
             proposta = {
                 "tipo_solucao": "Landing Page de Alta Conversão (.com.br)" if not tem_site else "Redesign e Otimização Mobile",
-                "headline": f"Atraia novos clientes particulares para {nome}{local}",
+                "headline": f"Atraia novos clientes particulares para {nome}",
                 "secoes": [
                     "Apresentação da empresa e diferenciais de atendimento",
                     f"Especialidades e serviços em {nicho}",

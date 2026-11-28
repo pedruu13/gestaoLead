@@ -998,12 +998,20 @@ def normalizar_dados_pitch(dados_lead):
         "necessidade": necessidade_digital_do_nicho(categoria or dados_lead.get("Nicho", "")),
     }
 
+def limpar_mencoes_localizacao(texto):
+    if not texto or not isinstance(texto, str):
+        return ""
+    t = re.sub(r'\s+em\s+[A-Za-z0-9À-ÿ\s\-\.]{2,40}?(?=\s+ou\s+com|\?|\.|\!|,)', '', texto, flags=re.IGNORECASE)
+    t = re.sub(r'\s+na\s+região(?:\s+de\s+[A-Za-z0-9À-ÿ\s\-\.]+)?', '', t, flags=re.IGNORECASE)
+    t = re.sub(r'\s+no\s+bairro\s+[A-Za-z0-9À-ÿ\s\-\.]+', '', t, flags=re.IGNORECASE)
+    return re.sub(r'\s{2,}', ' ', t).strip()
+
+
 def gerar_variacoes_contingencia(dados_lead, is_intl=False):
     dados = normalizar_dados_pitch(dados_lead)
     nome = dados["nome"]
-    local = f" em {dados['bairro']}" if dados["bairro"] else ""
     if is_intl:
-        base = f"I found {nome}{local} on Google. When someone looks for a {dados['categoria']}, they often need clear information before deciding to get in touch."
+        base = f"I found {nome} on Google. When someone looks for a {dados['categoria']}, they often need clear information before deciding to get in touch."
         if dados["tem_site"]:
             oportunidade = "There may be an opportunity to make the current website clearer on mobile and easier for visitors to take the next step."
         else:
@@ -1011,14 +1019,14 @@ def gerar_variacoes_contingencia(dados_lead, is_intl=False):
         variacoes = {
             "consultiva": f"{base} {oportunidade} A focused website can organize the essentials and make the next step simpler. Would it be useful if I shared a quick idea?",
             "direta": f"Hi! For {nome}, a clear website can help visitors understand the service and contact the right person without relying only on social profiles. Would you like to see what that could look like?",
-            "curiosidade": f"Hi! I noticed an opportunity in how {nome} is presented online{local}. What if a visitor could understand the service and take action in one place? Would you be open to a quick example?",
+            "curiosidade": f"Hi! I noticed an opportunity in how {nome} is presented online. What if a visitor could understand the service and take action in one place? Would you be open to a quick example?",
         }
     else:
         observacao = "não identifiquei um site próprio no perfil do Google" if not dados["tem_site"] else "identifiquei que vocês já possuem um site"
         complemento_instagram = " O Instagram ajuda na descoberta, mas não organiza toda a decisão do cliente." if dados["tem_instagram"] and not dados["tem_site"] else ""
         variacoes = {
-            "consultiva": f"Oi! Encontrei a {nome}{local} no Google e {observacao}. Para quem procura {dados['categoria']}, muitas vezes é importante entender o serviço e o próximo passo antes de chamar. Hoje, sem um espaço próprio, a pessoa {dados['necessidade']}.{complemento_instagram} Um site bem organizado pode resolver isso. Posso te mostrar uma ideia?",
-            "direta": f"Oi! Vi a {nome}{local} no Google. Quando alguém busca {dados['categoria']}, ter um site claro ajuda a apresentar o essencial e evita que o interesse esfrie antes do contato. {observacao.capitalize()}. Faz sentido eu te mostrar uma possibilidade?",
+            "consultiva": f"Oi! Encontrei a {nome} no Google e {observacao}. Para quem procura {dados['categoria']}, muitas vezes é importante entender o serviço e o próximo passo antes de chamar. Hoje, sem um espaço próprio, a pessoa {dados['necessidade']}.{complemento_instagram} Um site bem organizado pode resolver isso. Posso te mostrar uma ideia?",
+            "direta": f"Oi! Vi a {nome} no Google. Quando alguém busca {dados['categoria']}, ter um site claro ajuda a apresentar o essencial e evita que o interesse esfrie antes do contato. {observacao.capitalize()}. Faz sentido eu te mostrar uma possibilidade?",
             "curiosidade": f"Oi! Uma dúvida sobre a {nome}: quando alguém encontra vocês no Google, consegue entender rapidamente o serviço e avançar para o contato? {observacao.capitalize()}. Um site pode concentrar isso em um só lugar. Posso te explicar a ideia em uma imagem?",
         }
     return {estilo: adicionar_triagem_responsavel(texto, is_intl) for estilo, texto in variacoes.items()}
@@ -1067,8 +1075,6 @@ def gerar_mensagens_duas_etapas(dados_lead, is_intl=False):
     nome_bruto = dados_lead.get('Nome') or dados_lead.get('nome') or ''
     nome_curto = nome_bruto.split(' - ')[0].split('|')[0].strip() or 'Empresa'
     nicho = dados_lead.get('Nicho') or dados_lead.get('nicho') or 'empresa local'
-    bairro = dados_lead.get('Bairro') or dados_lead.get('bairro') or dados_lead.get('cidade') or ''
-    local = f" em {bairro}" if bairro else ""
     nota = str(dados_lead.get('Nota Maps') or dados_lead.get('nota') or '5.0')
     if nota in ('0', '0.0', 'None', ''):
         nota = '5.0'
@@ -1076,19 +1082,20 @@ def gerar_mensagens_duas_etapas(dados_lead, is_intl=False):
     tem_site = bool(site and not is_social_or_directory(site))
 
     tem_doutor = bool(re.search(r'\b(dra?|doutor[a]?|dr[a]?\.)\b', nome_curto, re.IGNORECASE))
+    artigo = "do" if re.search(r'\b(dr|doutor)\b', nome_curto, re.IGNORECASE) else "da"
 
     if is_intl:
         if tem_doutor:
-            e1_resp = f"Hi! Is this {nome_curto}'s office{local} or can I speak with the practice manager?"
+            e1_resp = f"Hi! Is this {nome_curto}'s office or can I speak with the practice manager?"
             e1_duv = f"Hello! Good morning. I'm reaching out to {nome_curto}'s clinic regarding appointments."
             e1_com = f"Hi there! Who oversees new patient inquiries for {nome_curto}?"
         else:
-            e1_resp = f"Hi! Could I speak with the person in charge of customer service at {nome_curto}{local}?"
+            e1_resp = f"Hi! Could I speak with the person in charge of customer service at {nome_curto}?"
             e1_duv = f"Hello! Good morning. Is this {nome_curto}? I had a quick question regarding your services."
             e1_com = f"Hi! Who handles new business inquiries for {nome_curto}?"
 
         if not tem_site:
-            e2 = (f"Hi! I'm with PH Digital. We recently analyzed local {nicho} businesses{local} and noticed your stellar "
+            e2 = (f"Hi! I'm with PH Digital. We recently analyzed local {nicho} businesses and noticed your stellar "
                   f"Google rating ({nota}★). Since prospective clients searching for {nome_curto} online don't yet find a dedicated "
                   f"website to explore your services and book directly, our team prepared a visual website demo tailored for you. "
                   f"Would it be okay if I shared the preview link for you to review?")
@@ -1097,21 +1104,21 @@ def gerar_mensagens_duas_etapas(dados_lead, is_intl=False):
                   f"visual proposal focused on fast mobile browsing and instant WhatsApp booking. Could I send you a quick preview to look over?")
     else:
         if tem_doutor:
-            e1_resp = f"Olá, tudo bem? Falo com a equipe da {nome_curto}{local} ou com o próprio responsável?"
-            e1_duv = f"Olá, bom dia! É do consultório da {nome_curto}{local}? Gostaria de tirar uma dúvida sobre novos atendimentos."
-            e1_com = f"Olá, tudo bem? Quem responde pela parte de novos agendamentos da {nome_curto} por aqui?"
+            e1_resp = f"Olá, tudo bem? Falo com a equipe {artigo} {nome_curto} ou com o próprio responsável?"
+            e1_duv = f"Olá, bom dia! É do consultório {artigo} {nome_curto}, gostaria de tirar uma dúvida sobre novos atendimentos."
+            e1_com = f"Olá, tudo bem? Quem responde pela parte de novos agendamentos {artigo} {nome_curto} por aqui?"
         else:
-            e1_resp = f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome_curto}{local}?"
-            e1_duv = f"Olá, bom dia! É da {nome_curto}? Gostaria de tirar uma dúvida rápida sobre os serviços de vocês."
+            e1_resp = f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome_curto}?"
+            e1_duv = f"Olá, bom dia! É da {nome_curto}, gostaria de tirar uma dúvida rápida sobre os serviços de vocês."
             e1_com = f"Olá, tudo bem? Quem responde pelo comercial ou novos clientes da {nome_curto} por aqui?"
 
         if not tem_site:
-            e2 = (f"Olá! Sou da PH Digital. Nós analisamos a presença de empresas de {nicho}{local} e notamos a excelente "
+            e2 = (f"Olá! Sou da PH Digital. Nós analisamos a presença de empresas de {nicho} e notamos a excelente "
                   f"avaliação de vocês no Google ({nota} estrelas). Como vimos que vocês ainda não possuem um site institucional "
                   f"para apresentar os serviços e facilitar o contato direto de novos clientes, nossa equipe preparou uma demonstração "
                   f"visual exclusiva de site para a {nome_curto}. Posso te enviar o link da prévia para você avaliar sem compromisso?")
         else:
-            e2 = (f"Olá! Sou da PH Digital. Acompanhamos o trabalho de destaque da {nome_curto}{local} no Google ({nota} estrelas). "
+            e2 = (f"Olá! Sou da PH Digital. Acompanhamos o trabalho de destaque da {nome_curto} no Google ({nota} estrelas). "
                   f"Analisamos o posicionamento online de vocês e desenhamos uma proposta visual focada em experiência mobile rápida e "
                   f"agendamento direto no WhatsApp. Posso te enviar uma prévia visual demonstrativa para você dar uma olhada?")
 
@@ -1131,45 +1138,43 @@ def obter_copy_contingencia(dados_lead, vendedor, motivo="", is_intl=False):
         dados_lead.get('Nicho', ''),
         dados_lead.get('Contexto do Site', ''),
     ]).lower()
-    bairro = dados_lead.get('Bairro', '')
     site = dados_lead.get('Link Inicial')
-    regiao = f" em {bairro}" if bairro else ""
     
     if any(k in nicho for k in ['advoc', 'jurid', 'direito']):
         if site:
-            msg = f"Olá, tudo bem? Localizei o escritório da {nome_curto}{regiao} no Google. Preparei um comparativo visual mostrando como deixar a apresentação das áreas de atuação e o botão de atendimento consultivo mais objetivos para novos clientes. Posso te encaminhar essa sugestão para avaliar?"
+            msg = f"Olá, tudo bem? Localizei o escritório da {nome_curto} no Google. Preparei um comparativo visual mostrando como deixar a apresentação das áreas de atuação e o botão de atendimento consultivo mais objetivos para novos clientes. Posso te encaminhar essa sugestão para avaliar?"
         else:
-            msg = f"Olá, tudo bem? Localizei o escritório da {nome_curto}{regiao} no Google e notei que vocês têm presença de destaque, mas quem busca atendimento online não encontra uma página institucional rápida com as áreas de atuação. Desenvolvi um modelo visual de apresentação institucional para o escritório. Posso te enviar para você ver?"
+            msg = f"Olá, tudo bem? Localizei o escritório da {nome_curto} no Google e notei que vocês têm presença de destaque, mas quem busca atendimento online não encontra uma página institucional rápida com as áreas de atuação. Desenvolvi um modelo visual de apresentação institucional para o escritório. Posso te enviar para você ver?"
         estrategia = "Contingência Setorial: Advocacia (respeito a sobriedade e código de ética, foco em apresentação institucional das áreas e atendimento consultivo)."
     elif any(k in nicho for k in ['odont', 'dentist', 'clinic', 'medic', 'saud', 'dermat', 'estetic']):
         if site:
-            msg = f"Olá, tudo bem? Vi a {nome_curto}{regiao} no Google. Estruturei uma proposta visual rápida para otimizar a experiência mobile e facilitar o agendamento de consultas/avaliações direto pelo WhatsApp. Posso te mandar uma prévia para dar uma olhada?"
+            msg = f"Olá, tudo bem? Vi a {nome_curto} no Google. Estruturei uma proposta visual rápida para otimizar a experiência mobile e facilitar o agendamento de consultas/avaliações direto pelo WhatsApp. Posso te mandar uma prévia para dar uma olhada?"
         else:
-            msg = f"Olá, tudo bem? Encontrei a {nome_curto}{regiao} no Google com ótimas avaliações. Notei que os pacientes que encontram a clínica online ainda não têm uma página exclusiva para conhecer os tratamentos e agendar com facilidade. Criei um layout demonstrativo de agendamento online focado nos serviços de vocês. Posso te enviar?"
+            msg = f"Olá, tudo bem? Encontrei a {nome_curto} no Google com ótimas avaliações. Notei que os pacientes que encontram a clínica online ainda não têm uma página exclusiva para conhecer os tratamentos e agendar com facilidade. Criei um layout demonstrativo de agendamento online focado nos serviços de vocês. Posso te enviar?"
         estrategia = "Contingência Setorial: Saúde/Estética (foco em confiança, apresentação dos procedimentos e facilidade de agendamento)."
     elif any(k in nicho for k in ['imob', 'corret', 'imove']):
         if site:
-            msg = f"Olá, tudo bem? Vi a {nome_curto} atuando no mercado imobiliário{regiao}. Analisei o posicionamento online de vocês e desenhei uma melhoria visual focada em reter proprietários e compradores qualificados direto na página principal, antes que cliquem em concorrentes. Posso te enviar um print da ideia?"
+            msg = f"Olá, tudo bem? Vi a {nome_curto} atuando no mercado imobiliário. Analisei o posicionamento online de vocês e desenhei uma melhoria visual focada em reter proprietários e compradores qualificados direto na página principal, antes que cliquem em concorrentes. Posso te enviar um print da ideia?"
         else:
-            msg = f"Olá, tudo bem? Localizei a {nome_curto}{regiao} no Google Maps. Quem busca imóveis na região tem forte interesse visual e praticidade, e notei que vocês ainda não possuem uma página própria para destacar as oportunidades e captar contatos diretos. Desenvolvi um protótipo de landing page imobiliária para vocês. Posso te mostrar?"
+            msg = f"Olá, tudo bem? Localizei a {nome_curto} no Google Maps. Quem busca imóveis tem forte interesse visual e praticidade, e notei que vocês ainda não possuem uma página própria para destacar as oportunidades e captar contatos diretos. Desenvolvi um protótipo de landing page imobiliária para vocês. Posso te mostrar?"
         estrategia = "Contingência Setorial: Imobiliário (foco em captação de proprietários e compradores de alto valor)."
     elif any(k in nicho for k in ['move', 'planejad', 'marcen', 'arquitet', 'interiores', 'decor']):
         if site:
-            msg = f"Olá, tudo bem? Acompanhei o trabalho da {nome_curto}{regiao} no Google. Montei um layout demonstrativo mostrando como organizar o portfólio de projetos para valorizar ainda mais o padrão de acabamento e estimular pedidos de orçamento qualificados. Posso te enviar uma imagem do projeto?"
+            msg = f"Olá, tudo bem? Acompanhei o trabalho da {nome_curto} no Google. Montei um layout demonstrativo mostrando como organizar o portfólio de projetos para valorizar ainda mais o padrão de acabamento e estimular pedidos de orçamento qualificados. Posso te enviar uma imagem do projeto?"
         else:
-            msg = f"Olá, tudo bem? Vi os projetos e avaliações da {nome_curto}{regiao} no Google Maps. Como o mercado de projetos exige forte apelo visual, preparei um protótipo de portfólio digital para apresentar os trabalhos e direcionar novos clientes para orçamento no WhatsApp. Posso te mostrar como ficou?"
+            msg = f"Olá, tudo bem? Vi os projetos e avaliações da {nome_curto} no Google Maps. Como o mercado de projetos exige forte apelo visual, preparei um protótipo de portfólio digital para apresentar os trabalhos e direcionar novos clientes para orçamento no WhatsApp. Posso te mostrar como ficou?"
         estrategia = "Contingência Setorial: Arquitetura/Móveis (foco em autoridade visual, acabamento e orçamento)."
     elif any(k in nicho for k in ['restauran', 'bar', 'pizz', 'hamburg', 'caf', 'padar', 'gastronom']):
         if site:
-            msg = f"Olá! Encontrei a {nome_curto}{regiao} no Google. Analisei a presença digital de vocês e preparei um rascunho de página otimizada para carregar o cardápio rápido no celular e direcionar reservas sem fricção. Posso te mandar o print?"
+            msg = f"Olá! Encontrei a {nome_curto} no Google. Analisei a presença digital de vocês e preparei um rascunho de página otimizada para carregar o cardápio rápido no celular e direcionar reservas sem fricção. Posso te mandar o print?"
         else:
-            msg = f"Olá! Vi a {nome_curto}{regiao} no Google com excelente recomendação. Percebi que vocês ainda não contam com uma página rápida com o cardápio e botão de pedidos/reservas direto para quem pesquisa a casa no Google. Criei um modelo visual prático para o espaço de vocês. Quer que eu te envie para ver?"
+            msg = f"Olá! Vi a {nome_curto} no Google com excelente recomendação. Percebi que vocês ainda não contam com uma página rápida com o cardápio e botão de pedidos/reservas direto para quem pesquisa a casa no Google. Criei um modelo visual prático para o espaço de vocês. Quer que eu te envie para ver?"
         estrategia = "Contingência Setorial: Gastronomia (foco em cardápio rápido mobile e reserva/pedido)."
     else:
         if site:
-            msg = f"Olá, tudo bem? Encontrei a {nome_curto}{regiao} no Google. Analisei o posicionamento online do segmento de vocês e preparei uma demonstração visual mostrando como simplificar o caminho do visitante até o contato comercial direto. Posso te enviar para dar uma olhada?"
+            msg = f"Olá, tudo bem? Encontrei a {nome_curto} no Google. Analisei o posicionamento online do segmento de vocês e preparei uma demonstração visual mostrando como simplificar o caminho do visitante até o contato comercial direto. Posso te enviar para dar uma olhada?"
         else:
-            msg = f"Olá, tudo bem? Localizei a {nome_curto}{regiao} no Google Maps e vi que vocês já possuem boa visibilidade. Desenvolvi um protótipo visual demonstrando como uma página focada em conversão pode transformar quem já pesquisa pela empresa no Google em contatos reais no WhatsApp. Posso te mostrar como ficou?"
+            msg = f"Olá, tudo bem? Localizei a {nome_curto} no Google Maps e vi que vocês já possuem boa visibilidade. Desenvolvi um protótipo visual demonstrando como uma página focada em conversão pode transformar quem já pesquisa pela empresa no Google em contatos reais no WhatsApp. Posso te mostrar como ficou?"
         estrategia = "Contingência Setorial Geral (proposta consultiva de melhoria de conversão/site)."
 
     if "site" not in msg.casefold() and "website" not in msg.casefold():
@@ -1179,7 +1184,7 @@ def obter_copy_contingencia(dados_lead, vendedor, motivo="", is_intl=False):
     if not site:
         necessidade = necessidade_digital_do_nicho(nicho)
         msg = (
-            f"Olá, tudo bem? Encontrei a {nome_curto}{regiao} no Google. Hoje, quem procura vocês ali "
+            f"Olá, tudo bem? Encontrei a {nome_curto} no Google. Hoje, quem procura vocês ali "
             f"{necessidade}. Sem um site que organize essas informações e conduza o próximo passo, parte desse interesse "
             f"acaba esfriando antes do contato. Posso te mostrar uma ideia simples de como resolver isso para a empresa?"
         )
@@ -1227,7 +1232,6 @@ Sua missão é gerar uma mensagem curta e humana de primeiro contato para o What
 - Título do Site: {titulo_site if titulo_site else 'Não informado'}
 - Descrição do Site: {descricao_site if descricao_site else 'Não informada'}
 - Serviços/temas visíveis no Site: {contexto_site if contexto_site else 'Não informado'}
-- Localização/Bairro: {dados_lead.get('Bairro', '')}
 - Prova Social: Nota {dados_lead.get('Nota Maps', 'N/A')} ({dados_lead.get('Qtd Avaliacoes', '0')} avaliações no Google)
 - Status de Site: {'SITE PRÓPRIO IDENTIFICADO (' + site_encontrado + ')' if tem_site else 'NENHUM SITE PRÓPRIO IDENTIFICADO NO PERFIL DO GOOGLE — não afirmar ausência absoluta'}
 - Evidências verificadas: {"; ".join(dados_normalizados['evidencias'])}
@@ -1235,6 +1239,7 @@ Sua missão é gerar uma mensagem curta e humana de primeiro contato para o What
 
 ### DIRETRIZES DA ABORDAGEM:
 1. FOCO DA PROPOSTA:
+   - REGRA CRÍTICA DE LOCALIZAÇÃO: NUNCA mencione cidade, estado, bairro, região ou localização geográfica no texto da mensagem (nem na saudação nem no corpo). As abordagens comerciais de WhatsApp devem soar 100% naturais, diretas e humanas, sem referências geográficas.
    - Se a empresa NÃO tem site: Comece pela necessidade percebida do cliente. Explique, sem alarmismo, o que uma pessoa que encontra a empresa no Google ainda não consegue fazer, entender ou decidir sem um site. Mostre a consequência prática: parte do interesse esfria, vira dúvida ou segue para outra opção antes do contato. Só depois apresente o site como o caminho natural para resolver esse problema.
    - Se a empresa JÁ tem site: Reconheça a presença atual e apresente uma oportunidade clara de otimização (conversão mobile, velocidade, apresentação de serviços ou retenção). Mostre que rascunhou uma sugestão visual sem compromisso.
 2. ADAPTAÇÃO AO NICHO:
@@ -1607,14 +1612,24 @@ def render_crm_view(status_scope, crm_view):
         lead_dict = lead_to_raw_data(lead)
         etapas = gerar_mensagens_duas_etapas(lead_dict)
         copies = dict(lead.get("copies_pitch") or {})
-        copies["etapa1"] = copies.get("etapa1") or etapas["etapa1"]
-        copies["etapa2"] = copies.get("etapa2") or etapas["etapa2"]
-        if not copies.get("consultiva"):
+        for key in list(copies.keys()):
+            if isinstance(copies[key], str):
+                copies[key] = limpar_mencoes_localizacao(copies[key])
+
+        if not copies.get("etapa1") or " em " in (lead.get("copy_texto") or "") or " em " in copies.get("etapa1", ""):
+            copies["etapa1"] = etapas["etapa1"]
+        if not copies.get("etapa2") or " em " in copies.get("etapa2", ""):
+            copies["etapa2"] = etapas["etapa2"]
+        if not copies.get("consultiva") or " em " in copies.get("consultiva", ""):
             copies["consultiva"] = etapas["consultiva"]
-        if not copies.get("direta"):
+        if not copies.get("direta") or " em " in copies.get("direta", ""):
             copies["direta"] = etapas["direta"]
-        if not copies.get("curiosidade"):
+        if not copies.get("curiosidade") or " em " in copies.get("curiosidade", ""):
             copies["curiosidade"] = etapas["curiosidade"]
+
+        raw_copy = copies.get("etapa1") or limpar_mencoes_localizacao(lead.get("copy_texto")) or etapas["etapa1"]
+        if " em " in raw_copy and (not lead.get("copy_texto") or " em " in lead.get("copy_texto", "")):
+            raw_copy = etapas["etapa1"]
 
         contact_payloads[lead["place_id"]] = {
             "name": lead.get("nome") or "Lead",
@@ -1625,7 +1640,7 @@ def render_crm_view(status_scope, crm_view):
             "bairro": lead.get("bairro") or "",
             "nota": str(lead.get("nota") or "5.0"),
             "status": lead.get("status") or "Novo",
-            "copy": copies.get("etapa1") or lead.get("copy_texto") or etapas["etapa1"],
+            "copy": raw_copy,
             "copies": copies,
             "etapa1": copies["etapa1"],
             "etapa1_variacoes": etapas["etapa1_variacoes"],

@@ -450,8 +450,7 @@ def analyze_lead(lead, preview_available=False):
 
 
 def _location_phrase(location):
-    location = clean_text(location, 80)
-    return f" na região de {location}" if location else ""
+    return ""
 
 
 def generate_fallback_pitches(analysis, is_intl=False):
@@ -648,6 +647,7 @@ Antes de escrever, siga o plano comercial fornecido. Transforme-o em conversa; n
 
 REGRAS OBRIGATÓRIAS:
 - WhatsApp deve ser curto: consultiva até 65 palavras, direta até 60, personalizada e recepcao até 70. Email até 90 palavras.
+- NUNCA mencione cidade, estado, bairro, região ou qualquer localização geográfica no texto da mensagem (ex: nunca diga 'em São Paulo', 'em Indaiatuba', 'na região de X'). A mensagem de primeiro contato deve ser direta, humana e natural, sem citar localização.
 - Não aumente o texto para preencher espaço. Use uma ideia comercial, um benefício e uma pergunta final.
 - Comece de forma natural, sem nome completo da pessoa ou do estabelecimento na saudação.
 - NUNCA use o nome da empresa ou o nome comercial longo do Google no texto. No Google os nomes costumam ser longos demais ou conter razão social/termos descritivos. Use sempre a referência natural pelo segmento ('da clínica', 'do escritório', 'da empresa', 'do consultório') ou dirija-se à equipe ('vocês').
