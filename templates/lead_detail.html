@@ -16,15 +16,18 @@
                     <h1 class="text-2xl md:text-3xl font-black tracking-tight text-white">{{ lead.nome }}</h1>
                     <p class="mt-1 text-xs text-slate-400 font-medium">{{ lead.nicho }}{% if lead.bairro %} &bull; {{ lead.bairro }}{% endif %}{% if lead.municipio %} &bull; {{ lead.municipio }}{% endif %}</p>
                 </div>
-                <span class="rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#60A5FA]">{{ lead.faixa_potencial or 'Em análise' }}</span>
+                <span class="gl-badge-pill {% if lead.faixa_potencial == 'Prioridade' %}gl-badge-pill--success{% elif lead.faixa_potencial == 'Oportunidade secundária' %}gl-badge-pill--info{% else %}gl-badge-pill--neutral{% endif %} px-3 py-1 text-[11px] font-bold">
+                    <span class="gl-badge-dot {% if lead.faixa_potencial == 'Prioridade' %}gl-badge-dot--pulse{% endif %}"></span>
+                    {{ lead.faixa_potencial or 'Em análise' }}
+                </span>
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <button onclick="regenerarPitches()" class="rounded-xl border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-4 py-2.5 text-xs font-bold text-slate-200 transition-colors inline-flex items-center gap-2"><i class="fa-solid fa-arrows-rotate text-[#60A5FA]"></i> Regenerar pitches</button>
             {% if previews %}
-            <a href="#visual-approach" class="rounded-xl bg-[#3B82F6] hover:bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors inline-flex items-center gap-2 shadow-sm"><i class="fa-solid fa-image"></i> Revisar abordagem com prévia</a>
+            <a href="#visual-approach" class="avara-shimmer-btn !px-4 !py-2 text-xs font-bold gap-2 shadow-sm"><i class="fa-solid fa-image"></i> <span>Revisar abordagem com prévia</span></a>
             {% else %}
-            <button type="button" data-prepare-visual onclick="prepareVisualApproach(this)" class="rounded-xl bg-[#3B82F6] hover:bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors inline-flex items-center gap-2 shadow-sm"><i class="fa-solid fa-wand-magic-sparkles"></i> Preparar abordagem com prévia</button>
+            <button type="button" data-prepare-visual onclick="prepareVisualApproach(this)" class="avara-shimmer-btn !px-4 !py-2 text-xs font-bold gap-2 shadow-sm"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>Preparar abordagem com prévia</span></button>
             {% endif %}
         </div>
     </div>
