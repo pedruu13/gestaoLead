@@ -4,48 +4,131 @@
 {% block header_title %}{% if crm_view == 'inbox' %}Leads para abordar{% elif crm_view == 'contacted' %}Contatos em andamento{% else %}Leads descartados{% endif %}{% endblock %}
 
 {% block content %}
-<div class="crm-page pb-12">
+<div class="crm-page pb-12 space-y-6">
+
+    <!-- COCKPIT EXECUTIVO: PROGRESS METRIC CARDS (PROFITIZE DESIGN SYSTEM) -->
+    <!-- Ref: https://profitize.com.br/build/componentes/progress-metric-card -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Card 1: Pipeline Ativo -->
+        <div class="gl-metric-card">
+            <div class="gl-metric-card__header">
+                <span class="gl-metric-card__label"><i class="fa-solid fa-users text-blue-400 mr-1.5"></i>Pipeline Ativo</span>
+                <span class="gl-metric-card__period">{% if crm_view == 'inbox' %}A Abordar{% elif crm_view == 'contacted' %}Contatados{% else %}Descartados{% endif %}</span>
+            </div>
+            <div class="gl-metric-card__body">
+                <span class="gl-metric-card__value">{{ total_leads }}</span>
+                <span class="gl-metric-card__badge gl-metric-card__badge--accent">
+                    <i class="fa-solid fa-layer-group"></i> Total
+                </span>
+            </div>
+            <div class="gl-metric-card__progress">
+                <div class="gl-metric-card__progress-fill" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- Card 2: Com WhatsApp / Contato Direto -->
+        <div class="gl-metric-card">
+            <div class="gl-metric-card__header">
+                <span class="gl-metric-card__label"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1.5"></i>Com WhatsApp</span>
+                <span class="gl-metric-card__period">1-Clique Pronto</span>
+            </div>
+            <div class="gl-metric-card__body">
+                <span class="gl-metric-card__value">{{ leads | selectattr('whatsapp_link') | list | length }}</span>
+                <span class="gl-metric-card__badge gl-metric-card__badge--success">
+                    <i class="fa-solid fa-bolt"></i> Direto
+                </span>
+            </div>
+            <div class="gl-metric-card__progress">
+                <div class="gl-metric-card__progress-fill" style="width: {% if leads|length > 0 %}{{ (((leads | selectattr('whatsapp_link') | list | length) / (leads|length)) * 100)|round }}{% else %}0{% endif %}%;"></div>
+            </div>
+        </div>
+
+        <!-- Card 3: Oportunidades de Site -->
+        <div class="gl-metric-card">
+            <div class="gl-metric-card__header">
+                <span class="gl-metric-card__label"><i class="fa-solid fa-globe text-cyan-400 mr-1.5"></i>Oportunidade Site</span>
+                <span class="gl-metric-card__period">Construção / Criação</span>
+            </div>
+            <div class="gl-metric-card__body">
+                <span class="gl-metric-card__value">{{ leads | selectattr('site_opportunity_status', 'equalto', 'Construção de site') | list | length }}</span>
+                <span class="gl-metric-card__badge gl-metric-card__badge--accent">
+                    <i class="fa-solid fa-bullseye"></i> Alvo
+                </span>
+            </div>
+            <div class="gl-metric-card__progress">
+                <div class="gl-metric-card__progress-fill" style="width: 80%;"></div>
+            </div>
+        </div>
+
+        <!-- Card 4: Retornos & Ações Pendentes -->
+        <div class="gl-metric-card">
+            <div class="gl-metric-card__header">
+                <span class="gl-metric-card__label"><i class="fa-solid fa-clock-rotate-left text-amber-400 mr-1.5"></i>Ações Pendentes</span>
+                <span class="gl-metric-card__period">Hoje / Atrasados</span>
+            </div>
+            <div class="gl-metric-card__body">
+                <span class="gl-metric-card__value">{{ (follow_up_counts.hoje or 0) + (follow_up_counts.atrasado or 0) }}</span>
+                <span class="gl-metric-card__badge {% if (follow_up_counts.atrasado or 0) > 0 %}gl-metric-card__badge--warning{% else %}gl-metric-card__badge--neutral{% endif %}">
+                    <i class="fa-solid fa-calendar-day"></i> {{ follow_up_counts.hoje or 0 }} hoje
+                </span>
+            </div>
+            <div class="gl-metric-card__progress">
+                <div class="gl-metric-card__progress-fill" style="width: {% if (follow_up_counts.atrasado or 0) > 0 %}100%{% else %}40%{% endif %}; background: #F59E0B;"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Header e Cockpit de Filtros -->
-    <div class="crm-command-bar flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
+    <div class="crm-command-bar gl-card p-5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
         <div>
             <div class="flex items-center gap-2 mb-2">
-                <span class="w-2 h-2 rounded-full bg-[#60A5FA]"></span>
-                <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-300">Pipeline comercial</p>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#60A5FA] shadow-[0_0_8px_rgba(96,165,250,0.6)]"></span>
+                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-300">Pipeline Comercial Ativo</p>
             </div>
-            <h1 class="text-2xl md:text-3xl font-black text-white tracking-tight">{% if crm_view == 'inbox' %}A abordar{% elif crm_view == 'contacted' %}Contatados{% else %}Descartados{% endif %}</h1>
-            <p class="text-xs text-slate-400 mt-1">{% if crm_view == 'inbox' %}Somente empresas que ainda não receberam sua mensagem.{% elif crm_view == 'contacted' %}Empresas já abordadas, conversas, fechamentos e retornos.{% else %}Empresas retiradas manualmente da operação.{% endif %} Exibindo até 20 por página de {{ total_leads }} lead(s).</p>
-            <button id="crm_filter_toggle" type="button" onclick="toggleCrmFilters()" class="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#2A2F38] bg-[#181B20] px-3 py-2 text-[11px] font-semibold text-slate-300" aria-expanded="false" aria-controls="crm_filters_panel"><i class="fa-solid fa-sliders"></i>Filtros e ações</button>
+            <h1 class="text-2xl md:text-3xl font-black text-white tracking-tight">{% if crm_view == 'inbox' %}Leads a Abordar{% elif crm_view == 'contacted' %}Contatos em Andamento{% else %}Leads Descartados{% endif %}</h1>
+            <p class="text-xs text-slate-400 mt-1 max-w-xl leading-relaxed">{% if crm_view == 'inbox' %}Empresas qualificadas prontas para primeiro contato comercial.{% elif crm_view == 'contacted' %}Leads em negociação, com retornos agendados e histórico registrado.{% else %}Registros retirados da esteira principal.{% endif %} Exibindo até 20 por página (total: <strong class="text-white">{{ total_leads }}</strong> lead(s)).</p>
             
-            {% if crm_view == 'inbox' %}
-            <div class="inline-flex items-center gap-2 mt-3 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-bold text-blue-300">
-                <i class="fa-solid fa-radar text-[#60A5FA]"></i>
-                <span>{{ leads_com_site }} lead(s) com site e sem oportunidade objetiva</span>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <button id="crm_filter_toggle" type="button" onclick="toggleCrmFilters()" class="gl-rich-btn gl-rich-btn--secondary text-xs" aria-expanded="false" aria-controls="crm_filters_panel">
+                    <i class="fa-solid fa-sliders text-[#60A5FA]"></i>
+                    <span>Filtros e Segmentação</span>
+                    {% if active_filters %}<span class="ml-1 px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-bold">{{ active_filters|length }}</span>{% endif %}
+                </button>
+
+                {% if crm_view == 'inbox' %}
+                <button type="button" onclick="aplicarFiltroRapido('atrasado')" class="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-300 hover:bg-rose-500/20 transition-all">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ follow_up_counts.atrasado or 0 }} atrasados
+                </button>
+                <button type="button" onclick="aplicarFiltroRapido('hoje')" class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 hover:bg-amber-500/20 transition-all">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>{{ follow_up_counts.hoje or 0 }} para hoje
+                </button>
+                <button type="button" onclick="aplicarFiltroRapido('sem_acao')" class="inline-flex items-center gap-1.5 rounded-full border border-slate-500/30 bg-slate-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-300 hover:bg-slate-500/20 transition-all">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>{{ follow_up_counts.sem_acao or 0 }} sem próxima ação
+                </button>
+                {% endif %}
             </div>
-            <div class="mt-3 flex flex-wrap gap-2 text-[10px] font-black uppercase tracking-wide">
-                <button type="button" onclick="aplicarFiltroRapido('atrasado')" class="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-rose-300">{{ follow_up_counts.atrasado or 0 }} atrasados</button>
-                <button type="button" onclick="aplicarFiltroRapido('hoje')" class="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-amber-300">{{ follow_up_counts.hoje or 0 }} para hoje</button>
-                <button type="button" onclick="aplicarFiltroRapido('sem_acao')" class="rounded-full border border-slate-500/30 bg-slate-500/10 px-3 py-1.5 text-slate-300">{{ follow_up_counts.sem_acao or 0 }} sem próxima ação</button>
-            </div>
-            {% endif %}
         </div>
         
         <!-- Filtros em Tempo Real -->
-        <!-- Adaptado de Uiverse Forms & Inputs: https://uiverse.io/danilppzz/tender-chicken-82 -->
+        <!-- Adaptado de Spell Label Input: https://spell.sh/docs/label-input & Kbd: https://spell.sh/docs/kbd -->
         <div id="crm_filters_panel" class="crm-filter-panel flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full xl:w-auto">
-            <!-- Busca por Nome -->
-            <div class="relative w-full sm:w-48">
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+            <!-- Busca por Nome com Atalho visual -->
+            <div class="relative w-full sm:w-56">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                     <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i>
                 </div>
-                <input type="text" id="filter_nome" data-clearable value="{{ crm_filters.nome }}" oninput="queueCrmFilterUpdate()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 block w-full pl-9 p-2.5 outline-none placeholder:text-slate-600" placeholder="Buscar por empresa..." aria-label="Buscar empresa no CRM">
+                <input type="text" id="filter_nome" data-clearable value="{{ crm_filters.nome }}" oninput="queueCrmFilterUpdate()" class="gl-input pl-8 pr-12 text-xs" placeholder="Buscar por empresa..." aria-label="Buscar empresa no CRM">
+                <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+                    <span class="gl-kbd text-[9px]">Ctrl K</span>
+                </div>
             </div>
 
-            <label class="w-full sm:w-32 text-[9px] font-black uppercase tracking-wide text-slate-500">Score mínimo
-                <input id="filter_min_score" type="number" min="0" max="100" value="{{ crm_filters.min_score or '' }}" onchange="applyCrmFilters()" class="mt-1 block w-full rounded-xl border border-[#2A2F38] bg-[#13161B] p-2.5 text-xs text-white outline-none" placeholder="0">
+            <label class="w-full sm:w-28 text-[9px] font-bold uppercase tracking-wider text-slate-400">Score mín.
+                <input id="filter_min_score" type="number" min="0" max="100" value="{{ crm_filters.min_score or '' }}" onchange="applyCrmFilters()" class="gl-input mt-1 p-2 text-xs text-center font-bold" placeholder="0">
             </label>
 
             <div class="relative w-full sm:w-44">
-                <select id="filter_quality" onchange="applyCrmFilters()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl block w-full p-2.5 outline-none font-semibold">
+                <select id="filter_quality" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
                     <option value="">Qualquer qualidade</option>
                     <option value="Confiável" {{ 'selected' if crm_filters.qualidade == 'Confiável' else '' }}>Dados confiáveis</option>
                     <option value="Incompleto" {{ 'selected' if crm_filters.qualidade == 'Incompleto' else '' }}>Dados incompletos</option>
@@ -54,14 +137,14 @@
             </div>
 
             <div class="relative w-full sm:w-44">
-                <select id="filter_validation" onchange="applyCrmFilters()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl block w-full p-2.5 outline-none font-semibold">
+                <select id="filter_validation" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
                     <option value="">Qualquer validação</option>
                     {% for value in ['CONFIRMADO', 'PROVÁVEL', 'NÃO VERIFICADO'] %}<option value="{{ value }}" {{ 'selected' if crm_filters.validacao == value else '' }}>{{ value }}</option>{% endfor %}
                 </select>
             </div>
 
             <div class="relative w-full sm:w-44">
-                <select id="filter_source" onchange="applyCrmFilters()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl block w-full p-2.5 outline-none font-semibold">
+                <select id="filter_source" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
                     <option value="">Todas as origens</option>
                     <option value="google_places" {{ 'selected' if crm_filters.origem == 'google_places' else '' }}>Google Places API</option>
                     <option value="openstreetmap" {{ 'selected' if crm_filters.origem == 'openstreetmap' else '' }}>OpenStreetMap</option>
@@ -69,9 +152,9 @@
                 </select>
             </div>
 
-            <div class="relative w-full sm:w-52">
-                <select id="filter_site_opportunity" onchange="applyCrmFilters()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl block w-full p-2.5 outline-none font-semibold">
-                    <option value="">Todas as oportunidades digitais</option>
+            <div class="relative w-full sm:w-48">
+                <select id="filter_site_opportunity" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
+                    <option value="">Oportunidades de Site</option>
                     {% for value, label in [('Construção de site', 'Precisa de um site'), ('Site com oportunidade de melhoria', 'Site para melhorar'), ('Revisão manual', 'Revisar site'), ('Site encontrado — sem sinal claro', 'Sem sinal claro')] %}
                     <option value="{{ value }}" {{ 'selected' if crm_filters.site == value else '' }}>{{ label }}</option>
                     {% endfor %}
@@ -79,7 +162,7 @@
             </div>
 
             <div class="relative w-full sm:w-44">
-                <select id="filter_followup" onchange="applyCrmFilters()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl block w-full p-2.5 outline-none font-semibold">
+                <select id="filter_followup" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
                     <option value="">Todos os follow-ups</option>
                     <option value="atrasado" {{ 'selected' if crm_filters.followup == 'atrasado' else '' }}>Atrasados</option>
                     <option value="hoje" {{ 'selected' if crm_filters.followup == 'hoje' else '' }}>Para hoje</option>
@@ -90,10 +173,7 @@
             
             <!-- Filtro Status -->
             {% if crm_view == 'contacted' %}<div class="relative w-full sm:w-44">
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
-                    <i class="fa-solid fa-bars-progress text-slate-500 text-xs"></i>
-                </div>
-                <select id="filter_status" onchange="applyCrmFilters()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 block w-full pl-9 p-2.5 appearance-none cursor-pointer pr-8 outline-none transition-all font-semibold">
+                <select id="filter_status" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
                     <option value="">Todas as etapas</option>
                     <option value="Novo" {{ 'selected' if crm_filters.status == 'Novo' else '' }}>A abordar</option>
                     <option value="Contatado" {{ 'selected' if crm_filters.status == 'Contatado' else '' }}>Contatado</option>
@@ -101,93 +181,79 @@
                     <option value="Fechado" {{ 'selected' if crm_filters.status == 'Fechado' else '' }}>Fechado</option>
                     <option value="Não fechado" {{ 'selected' if crm_filters.status == 'Não fechado' else '' }}>Não fechado</option>
                 </select>
-                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                    <i class="fa-solid fa-chevron-down text-slate-500 text-[10px]"></i>
-                </div>
             </div>{% endif %}
 
-            <div class="relative w-full sm:w-48">
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
-                    <i class="fa-solid fa-gem text-[#60A5FA] text-xs"></i>
-                </div>
-                <select id="filter_potencial" onchange="applyCrmFilters()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 block w-full pl-9 p-2.5 appearance-none cursor-pointer pr-8 outline-none transition-all font-semibold">
-                    <option value="">Todas as filas</option>
+            <div class="relative w-full sm:w-44">
+                <select id="filter_potencial" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
+                    <option value="">Todas as prioridades</option>
                     <option value="Prioridade" {{ 'selected' if crm_filters.potencial == 'Prioridade' else '' }}>Prioridade</option>
-                    <option value="Oportunidade secundária" {{ 'selected' if crm_filters.potencial == 'Oportunidade secundária' else '' }}>Oportunidades secundárias</option>
+                    <option value="Oportunidade secundária" {{ 'selected' if crm_filters.potencial == 'Oportunidade secundária' else '' }}>Oportunidade secundária</option>
                     <option value="Exploração" {{ 'selected' if crm_filters.potencial == 'Exploração' else '' }}>Exploração</option>
                 </select>
-                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                    <i class="fa-solid fa-chevron-down text-slate-500 text-[10px]"></i>
-                </div>
             </div>
 
             <!-- Filtro Nicho -->
             <div class="relative w-full sm:w-44">
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
-                    <i class="fa-solid fa-briefcase text-slate-500 text-xs"></i>
-                </div>
-                <select id="filter_nicho" onchange="applyCrmFilters()" class="bg-[#13161B] border border-[#2A2F38] text-white text-xs rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 block w-full pl-9 p-2.5 appearance-none cursor-pointer pr-8 outline-none transition-all font-semibold">
+                <select id="filter_nicho" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
                     <option value="">Todos os Nichos</option>
                     {% for niche in available_niches %}<option value="{{ niche }}" {{ 'selected' if crm_filters.nicho|lower == niche|lower else '' }}>{{ niche }}</option>{% endfor %}
                 </select>
-                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                    <i class="fa-solid fa-chevron-down text-slate-500 text-[10px]"></i>
-                </div>
             </div>
 
-            <!-- Ações em Lote -->
+            <!-- Ações em Lote (Spell Rich Buttons) -->
             <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-                <button id="clear_crm_filters" type="button" onclick="clearCrmFilters()" class="{{ 'flex' if active_filters else 'hidden' }} items-center justify-center bg-slate-500/10 hover:bg-slate-500/20 text-slate-200 border border-slate-500/30 text-xs font-bold py-2.5 px-3.5 rounded-xl transition-all whitespace-nowrap">
-                    <i class="fa-solid fa-xmark mr-1.5"></i> Limpar filtros{% if active_filters %} ({{ active_filters|length }}){% endif %}
+                <button id="clear_crm_filters" type="button" onclick="clearCrmFilters()" class="{{ 'flex' if active_filters else 'hidden' }} gl-rich-btn gl-rich-btn--secondary text-xs">
+                    <i class="fa-solid fa-xmark text-slate-400"></i> Limpar filtros{% if active_filters %} ({{ active_filters|length }}){% endif %}
                 </button>
                 {% if not is_descartados and leads_site_para_auditar %}
-                <button id="btn_auditar_sites" onclick="iniciarAuditoriaSites()" class="flex-1 sm:flex-none bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 border border-violet-500/30 text-xs font-black py-2.5 px-3.5 rounded-xl transition-all whitespace-nowrap text-center shadow-sm">
-                    <i class="fa-solid fa-magnifying-glass-chart mr-1.5 text-violet-400"></i> Auditar {{ leads_site_para_auditar }} site(s)
+                <button id="btn_auditar_sites" onclick="iniciarAuditoriaSites()" class="gl-rich-btn gl-rich-btn--secondary text-violet-300 border-violet-500/30 text-xs">
+                    <i class="fa-solid fa-magnifying-glass-chart text-violet-400"></i> Auditar {{ leads_site_para_auditar }} site(s)
                 </button>
                 {% endif %}
                 {% if not is_descartados and leads_com_site %}
-                <button onclick="descartarLeadsComSite({{ leads_com_site }})" class="flex-1 sm:flex-none bg-blue-500/10 hover:bg-cyan-500/20 text-blue-300 border border-cyan-500/30 text-xs font-black py-2.5 px-3.5 rounded-xl transition-all whitespace-nowrap text-center shadow-sm">
-                    <i class="fa-solid fa-filter-circle-xmark mr-1.5 text-[#60A5FA]"></i> Ocultar {{ leads_com_site }} sem oportunidade
+                <button onclick="descartarLeadsComSite({{ leads_com_site }})" class="gl-rich-btn gl-rich-btn--secondary text-blue-300 border-blue-500/30 text-xs">
+                    <i class="fa-solid fa-filter-circle-xmark text-[#60A5FA]"></i> Ocultar {{ leads_com_site }} s/ oportunidade
                 </button>
                 {% endif %}
-                <button id="btn_regen_copys" onclick="iniciarRegeneracaoCopys()" title="Regenerar todas as abordagens e variações para o modelo consultivo" class="flex-1 sm:flex-none bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold py-2.5 px-3.5 rounded-xl transition-all whitespace-nowrap text-center flex items-center justify-center">
-                    <i class="fa-solid fa-arrows-rotate mr-1.5 text-[#60A5FA]"></i> Regenerar Copys
+                <button id="btn_regen_copys" onclick="iniciarRegeneracaoCopys()" title="Regenerar todas as abordagens e variações para o modelo consultivo" class="gl-rich-btn gl-rich-btn--secondary text-blue-300 border-blue-500/30 text-xs">
+                    <i class="fa-solid fa-arrows-rotate text-[#60A5FA]"></i> Regenerar Copys
                 </button>
-                <button onclick="limparCRM()" class="flex-1 sm:flex-none bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold py-2.5 px-3.5 rounded-xl transition-all whitespace-nowrap text-center">
-                    <i class="fa-solid fa-trash-can mr-1.5 text-rose-400"></i> Limpar
+                <button onclick="limparCRM()" class="gl-rich-btn gl-rich-btn--danger text-xs">
+                    <i class="fa-solid fa-trash-can"></i> Limpar
                 </button>
-
-                <!-- Adaptado de Spell Pop Button: https://spell.sh/docs/pop-button -->
-                <a href="/export/csv" class="export-action flex-1 sm:flex-none bg-[#181B20] hover:bg-[#20242B] text-white border border-[#2A2F38] text-xs font-bold py-2.5 px-3.5 rounded-xl transition-all whitespace-nowrap text-center flex items-center justify-center">
-                    <i class="fa-solid fa-file-arrow-down mr-1.5 text-slate-400"></i> CSV
+                <a href="/export/csv" class="gl-rich-btn gl-rich-btn--secondary text-xs">
+                    <i class="fa-solid fa-file-arrow-down text-slate-400"></i> CSV
                 </a>
             </div>
         </div>
     </div>
     
-    <!-- Cartões operacionais para celular -->
-    <div class="grid gap-3 md:hidden" id="mobile-lead-list">
+    <!-- Cartões operacionais para celular (Spell & UIverse Clean Dark) -->
+    <div class="grid gap-3.5 md:hidden" id="mobile-lead-list">
         {% for lead in leads %}
-        <article class="lead-item rounded-2xl border border-[#2A2F38] bg-[#0E1422] p-4 shadow-xl" data-place-id="{{ lead.place_id }}"
+        <article class="lead-item gl-card p-4 transition-all" data-place-id="{{ lead.place_id }}"
                  data-name="{{ lead.nome | lower }}" data-niche="{{ lead.nicho | lower }}"
                  data-status="{{ 'Contatado' if lead.status == 'Contato Feito' else lead.status }}"
                  data-faixa-potential="{{ lead.faixa_potencial }}" data-followup="{{ lead.follow_up_state }}"
                  data-site-opportunity="{{ lead.site_opportunity_status }}" data-quality="{{ lead.data_quality_status }}">
             <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <h2 class="text-sm font-black leading-snug text-white">{{ lead.nome }}</h2>
-                    <p class="mt-1 text-[11px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>{{ lead.bairro }}</p>
+                <div class="flex items-center gap-3 min-w-0">
+                    {{ company_avatar(lead.nome) }}
+                    <div class="min-w-0">
+                        <h2 class="text-sm font-black leading-snug text-white truncate">{{ lead.nome }}</h2>
+                        <p class="mt-0.5 text-[11px] text-slate-400 truncate"><i class="fa-solid fa-location-dot mr-1 text-[#60A5FA]"></i>{{ lead.bairro }}</p>
+                    </div>
                 </div>
-                <span class="shrink-0 rounded-full px-2 py-1 text-[9px] font-black {% if lead.faixa_potencial == 'Prioridade' %}bg-emerald-500/15 text-emerald-300{% elif lead.faixa_potencial == 'Oportunidade secundária' %}bg-blue-500/10 text-blue-300{% else %}bg-slate-500/15 text-slate-400{% endif %}">{{ lead.potencial }}/100</span>
+                <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black {% if lead.faixa_potencial == 'Prioridade' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% elif lead.faixa_potencial == 'Oportunidade secundária' %}bg-blue-500/10 text-blue-300 border border-blue-500/20{% else %}bg-slate-500/15 text-slate-400 border border-slate-500/30{% endif %}">{{ lead.potencial }}/100</span>
             </div>
-            <div class="mt-3 flex flex-wrap gap-2 text-[10px]">
-                <span class="rounded-lg border border-blue-500/20 bg-blue-500/10 px-2 py-1 font-bold text-blue-300">{{ lead.nicho }}</span>
-                <span class="rounded-lg border border-[#2A2F38] bg-[#13161B] px-2 py-1 font-bold text-slate-300">{{ 'A abordar' if lead.status == 'Novo' else lead.status }}</span>
-                <span class="rounded-lg border border-violet-500/20 bg-violet-500/10 px-2 py-1 font-bold text-violet-300">{% if lead.site_opportunity_status == 'Construção de site' %}Precisa de site{% elif lead.site_opportunity_status == 'Site com oportunidade de melhoria' %}Melhorar site{% elif lead.site_opportunity_status == 'Revisão manual' %}Revisar site{% else %}Sem sinal claro{% endif %}</span>
-                <span class="rounded-lg border px-2 py-1 font-bold {% if lead.data_quality_status == 'Confiável' %}border-emerald-500/20 bg-emerald-500/10 text-emerald-300{% else %}border-amber-500/20 bg-amber-500/10 text-amber-300{% endif %}" title="{{ lead.data_quality_issues | join(', ') }}">Dados {{ lead.data_confidence }}%</span>
-                {% if lead.next_action_at %}<span class="rounded-lg border border-amber-500/20 bg-amber-500/10 px-2 py-1 font-bold text-amber-300">Retorno {{ lead.next_action_at }}</span>{% endif %}
+            <div class="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+                <span class="rounded-lg border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 font-bold text-blue-300">{{ lead.nicho }}</span>
+                <span class="rounded-lg border border-[#2A2F38] bg-[#13161B] px-2.5 py-1 font-bold text-slate-300">{{ 'A abordar' if lead.status == 'Novo' else lead.status }}</span>
+                <span class="rounded-lg border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 font-bold text-violet-300">{% if lead.site_opportunity_status == 'Construção de site' %}Precisa de site{% elif lead.site_opportunity_status == 'Site com oportunidade de melhoria' %}Melhorar site{% elif lead.site_opportunity_status == 'Revisão manual' %}Revisar site{% else %}Sem sinal claro{% endif %}</span>
+                <span class="rounded-lg border px-2.5 py-1 font-bold {% if lead.data_quality_status == 'Confiável' %}border-emerald-500/20 bg-emerald-500/10 text-emerald-300{% else %}border-amber-500/20 bg-amber-500/10 text-amber-300{% endif %}" title="{{ lead.data_quality_issues | join(', ') }}">Dados {{ lead.data_confidence }}%</span>
+                {% if lead.next_action_at %}<span class="rounded-lg border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 font-bold text-amber-300">Retorno {{ lead.next_action_at }}</span>{% endif %}
             </div>
-            <select onchange="updateStatus(event, '{{ lead.place_id }}', this.value)" class="mt-3 w-full rounded-xl border border-[#2A2F38] bg-[#13161B] px-3 py-2 text-xs font-bold text-white">
+            <select onchange="updateStatus(event, '{{ lead.place_id }}', this.value)" class="gl-input mt-3 text-xs font-bold">
                 <option value="Novo" {{ 'selected' if lead.status == 'Novo' else '' }}>A abordar</option>
                 <option value="Contatado" {{ 'selected' if lead.status == 'Contatado' else '' }}>Contatado</option>
                 <option value="Conversando" {{ 'selected' if lead.status == 'Conversando' else '' }}>Conversando</option>
@@ -201,7 +267,7 @@
                 <span class="col-span-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-center text-xs font-black text-rose-300"><i class="fa-solid fa-ban mr-1.5"></i>Não contatar</span>
                 {% elif lead.whatsapp_link %}
                 <div class="col-span-2 grid grid-cols-2 gap-2">
-                    <button type="button" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" class="gl-rich-btn gl-rich-btn--primary bg-emerald-600 hover:bg-emerald-500 text-white font-bold"><i class="fa-brands fa-whatsapp"></i><span>1-Clique</span></button>
+                    <button type="button" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" class="gl-rich-btn gl-rich-btn--primary bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black"><i class="fa-brands fa-whatsapp text-sm"></i><span>1-Clique</span></button>
                     <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--secondary"><i class="fa-solid fa-paper-plane text-[#60A5FA]"></i><span>Terminal</span></button>
                 </div>
                 {% elif lead.email %}
@@ -218,51 +284,52 @@
         {% endfor %}
     </div>
 
-    <!-- Tabela Executiva de Leads -->
-    <div class="crm-data-shell hidden md:block overflow-hidden">
+    <!-- Tabela Executiva de Leads (Clean Dark Data Table) -->
+    <!-- Ref: Profitize Dashboard / Clean Dark -->
+    <div class="crm-data-shell gl-table-container hidden md:block">
         <div class="overflow-x-auto w-full">
-            <table class="w-full text-left border-collapse min-w-[850px]">
+            <table class="gl-table w-full text-left border-collapse min-w-[850px]">
                 <thead>
-                    <tr class="bg-[#13161B] text-[10px] uppercase tracking-wider text-slate-400 border-b border-[#2A2F38]">
-                        <th class="px-6 py-4 font-extrabold">Lead / Empresa</th>
-                        <th class="px-6 py-4 font-extrabold">Segmento</th>
-                        <th class="px-6 py-4 font-extrabold text-center">Avaliação Google</th>
-                        <th class="px-6 py-4 font-extrabold">Etapa do Funil</th>
-                        <th class="px-6 py-4 font-extrabold">Canal Direto</th>
-                        <th class="px-6 py-4 font-extrabold text-center">Ações</th>
+                    <tr>
+                        <th class="px-5 py-3.5">Lead / Empresa</th>
+                        <th class="px-5 py-3.5">Segmento & Presença</th>
+                        <th class="px-5 py-3.5 text-center">Avaliação Google</th>
+                        <th class="px-5 py-3.5">Etapa do Funil</th>
+                        <th class="px-5 py-3.5">Canal Direto</th>
+                        <th class="px-5 py-3.5 text-center">Ações</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-[#20242B] text-slate-200">
+                <tbody class="divide-y divide-[#20242B]">
                     {% for lead in leads %}
-                    <tr class="lead-item hover:bg-[#181B20] transition-colors group" data-place-id="{{ lead.place_id }}" data-name="{{ lead.nome | lower }}" data-niche="{{ lead.nicho | lower }}" data-status="{{ 'Contatado' if lead.status == 'Contato Feito' else lead.status }}" data-faixa-potential="{{ lead.faixa_potencial }}" data-followup="{{ lead.follow_up_state }}" data-site-opportunity="{{ lead.site_opportunity_status }}" data-quality="{{ lead.data_quality_status }}">
-                        <td class="px-6 py-4">
-                            <div class="lead-company">
+                    <tr class="lead-item transition-colors group" data-place-id="{{ lead.place_id }}" data-name="{{ lead.nome | lower }}" data-niche="{{ lead.nicho | lower }}" data-status="{{ 'Contatado' if lead.status == 'Contato Feito' else lead.status }}" data-faixa-potential="{{ lead.faixa_potencial }}" data-followup="{{ lead.follow_up_state }}" data-site-opportunity="{{ lead.site_opportunity_status }}" data-quality="{{ lead.data_quality_status }}">
+                        <td class="px-5 py-4">
+                            <div class="lead-company flex items-center gap-3">
                                 {{ company_avatar(lead.nome) }}
-                                <div class="lead-company__copy">
-                                    <strong>{{ lead.nome }}</strong>
-                                    <span>{{ lead.bairro }}</span>
+                                <div class="lead-company__copy min-w-0">
+                                    <strong class="text-sm font-bold text-white block group-hover:text-blue-300 transition-colors">{{ lead.nome }}</strong>
+                                    <span class="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5"><i class="fa-solid fa-location-dot text-[#60A5FA] text-[10px]"></i>{{ lead.bairro }}</span>
                                 </div>
                             </div>
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-5 py-4">
                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20">
                                 {{ lead.nicho }}
                             </span>
                             <div class="mt-2 text-[10px] font-bold text-violet-300">{% if lead.site_opportunity_status == 'Construção de site' %}Precisa de site{% elif lead.site_opportunity_status == 'Site com oportunidade de melhoria' %}Site para melhorar{% elif lead.site_opportunity_status == 'Revisão manual' %}Revisar site{% else %}Sem sinal claro{% endif %}</div>
                             <div class="mt-1 text-[10px] font-bold {% if lead.data_quality_status == 'Confiável' %}text-emerald-300{% else %}text-amber-300{% endif %}" title="{{ lead.data_quality_issues | join(', ') }}">Dados {{ lead.data_confidence }}% · {{ lead.data_quality_status }}</div>
                         </td>
-                        <td class="px-6 py-4 text-center">
+                        <td class="px-5 py-4 text-center">
                             <div class="inline-flex items-center px-2.5 py-1 rounded-lg font-bold text-xs bg-[#181B20] border border-[#2A2F38] text-slate-200">
                                 {% if lead.nota and lead.nota not in ('0', '0.0', '0,0') %}<span class="mr-1.5">{{ lead.nota }}</span><i class="fa-solid fa-star text-[10px] text-[#60A5FA]"></i>{% else %}<span class="text-slate-500">Não coletada</span>{% endif %}
                             </div>
                             {% if lead.potencial is not none %}
-                            <div class="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-black {% if lead.faixa_potencial == 'Prioridade' %}bg-emerald-500/15 text-emerald-300{% elif lead.faixa_potencial == 'Oportunidade secundária' %}bg-blue-500/10 text-blue-300{% else %}bg-slate-500/15 text-slate-400{% endif %}" data-tooltip="{{ lead.motivo_potencial or 'Pontuação heurística de priorização; não é probabilidade de compra.' }}">
-                                <i class="fa-solid fa-gem"></i> {{ lead.faixa_potencial }} · {{ lead.potencial }}/100
+                            <div class="mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black {% if lead.faixa_potencial == 'Prioridade' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% elif lead.faixa_potencial == 'Oportunidade secundária' %}bg-blue-500/10 text-blue-300 border border-blue-500/20{% else %}bg-slate-500/15 text-slate-400 border border-slate-500/30{% endif %}" data-tooltip="{{ lead.motivo_potencial or 'Pontuação heurística de priorização; não é probabilidade de compra.' }}">
+                                <i class="fa-solid fa-gem text-[9px]"></i> {{ lead.faixa_potencial }} · {{ lead.potencial }}/100
                             </div>
                             {% endif %}
                         </td>
-                        <td class="px-6 py-4">
-                            <select onchange="updateStatus(event, '{{ lead.place_id }}', this.value)" class="text-xs font-bold rounded-xl border border-[#2A2F38] py-1.5 pl-3 pr-8 focus:border-blue-500 focus:outline-none text-white bg-[#13161B] cursor-pointer shadow-inner">
+                        <td class="px-5 py-4">
+                            <select onchange="updateStatus(event, '{{ lead.place_id }}', this.value)" class="gl-input text-xs font-bold cursor-pointer py-1.5 pl-3 pr-7">
                                 <option value="Novo" {{ 'selected' if lead.status == 'Novo' else '' }}>A abordar</option>
                                 <option value="Contatado" {{ 'selected' if lead.status == 'Contatado' else '' }}>Contatado</option>
                                 <option value="Conversando" {{ 'selected' if lead.status == 'Conversando' else '' }}>Conversando</option>
@@ -271,41 +338,43 @@
                                 <option value="Descartado" {{ 'selected' if lead.status == 'Descartado' else '' }}>Descartado</option>
                             </select>
                             {% if lead.next_action %}
-                            <div class="mt-2 max-w-48 rounded-lg border border-blue-500/20 bg-blue-500/5 px-2.5 py-2 text-[10px] leading-relaxed text-blue-200" title="{{ lead.next_action }}">
+                            <div class="mt-2 max-w-48 rounded-lg border border-blue-500/20 bg-blue-500/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-blue-200" title="{{ lead.next_action }}">
                                 <i class="fa-solid fa-forward-step mr-1 text-[#60A5FA]"></i>{{ lead.next_action | truncate(72) }}
-                                {% if lead.next_action_at %}<span class="mt-1 block text-[9px] text-slate-500">{{ lead.next_action_at }}</span>{% endif %}
+                                {% if lead.next_action_at %}<span class="mt-0.5 block text-[9px] text-slate-500">{{ lead.next_action_at }}</span>{% endif %}
                             </div>
                             {% endif %}
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-5 py-4">
                             {% if lead.do_not_contact %}
                             <span class="flex w-max items-center rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-black text-rose-300"><i class="fa-solid fa-ban mr-1.5"></i> Não contatar</span>
                             {% elif lead.whatsapp_link %}
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <button type="button" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" title="Disparo 1-Clique: Abre WhatsApp na Etapa 1 e já marca como Contatado automaticamente" class="px-2.5 py-1.5 rounded-xl font-black text-xs flex items-center bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition-all active:scale-[0.98] shadow-sm">
-                                    <i class="fa-brands fa-whatsapp text-sm mr-1"></i> 1-Clique
+                                <button type="button" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" title="Disparo 1-Clique: Abre WhatsApp na Etapa 1 e já marca como Contatado automaticamente" class="px-3 py-1.5 rounded-xl font-black text-xs flex items-center bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-sm transition-all active:scale-[0.98]">
+                                    <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> 1-Clique
                                 </button>
-                                <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="px-3 py-1.5 rounded-xl font-bold text-xs flex items-center bg-[#181B20] hover:bg-[#20242B] text-slate-200 border border-[#2A2F38] transition-all">
-                                    <i class="fa-solid fa-paper-plane text-xs mr-1 text-[#60A5FA]"></i> Terminal
+                                <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--secondary text-xs">
+                                    <i class="fa-solid fa-paper-plane text-xs text-[#60A5FA]"></i> Terminal
                                 </button>
                             </div>
                             {% elif lead.email %}
-                            <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 px-3 py-1.5 rounded-xl font-bold text-xs flex items-center w-max transition-colors">
-                                <i class="fa-solid fa-envelope text-xs mr-1.5"></i> E-mail
+                            <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--primary text-xs">
+                                <i class="fa-solid fa-envelope text-xs"></i> E-mail
                             </button>
                             {% else %}
-                            <span class="text-slate-500 text-xs italic">Sem contato</span>
+                            <span class="text-slate-500 text-xs italic">Sem contato direto</span>
                             {% endif %}
-                            <a href="{{ url_for('lead_detail', place_id=lead.place_id) }}" class="mt-2 flex w-max items-center rounded-xl border border-[#2A2F38] bg-[#0B1120] px-3 py-1.5 text-xs font-black text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-white">
-                                <i class="fa-solid fa-chart-simple mr-1.5 text-[#60A5FA]"></i> Inteligência
-                            </a>
-                            {% if lead.latest_preview_id %}
-                            <a href="{{ url_for('lead_detail', place_id=lead.place_id) }}#visual-approach" class="mt-2 flex w-max items-center rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-xs font-black text-violet-300 hover:bg-violet-500/20"><i class="fa-solid fa-image mr-1.5"></i>Revisar abordagem com prévia</a>
-                            {% else %}
-                            <button type="button" data-place-id="{{ lead.place_id }}" onclick="gerarPreviaRapida(this)" class="mt-2 flex w-max items-center rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-xs font-black text-violet-300 hover:bg-violet-500/20"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Preparar abordagem com prévia</button>
-                            {% endif %}
+                            <div class="mt-2 flex items-center gap-1.5">
+                                <a href="{{ url_for('lead_detail', place_id=lead.place_id) }}" class="inline-flex items-center rounded-lg border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2.5 py-1 text-[11px] font-bold text-slate-300 transition-colors">
+                                    <i class="fa-solid fa-chart-simple mr-1 text-[#60A5FA]"></i> Inteligência
+                                </a>
+                                {% if lead.latest_preview_id %}
+                                <a href="{{ url_for('lead_detail', place_id=lead.place_id) }}#visual-approach" class="inline-flex items-center rounded-lg border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/20 px-2.5 py-1 text-[11px] font-bold text-violet-300 transition-colors"><i class="fa-solid fa-image mr-1"></i>Prévia</a>
+                                {% else %}
+                                <button type="button" data-place-id="{{ lead.place_id }}" onclick="gerarPreviaRapida(this)" class="inline-flex items-center rounded-lg border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/20 px-2.5 py-1 text-[11px] font-bold text-violet-300 transition-colors"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Criar Prévia</button>
+                                {% endif %}
+                            </div>
                         </td>
-                        <td class="px-6 py-4 text-center">
+                        <td class="px-5 py-4 text-center">
                             <button onclick="abrirDetalhes(this)" 
                                     data-nome="{{ lead.nome }}" 
                                     data-maps="{% if lead.google_maps %}{{ lead.google_maps }}{% else %}https://www.google.com/maps/search/?api=1&query={{ lead.nome | replace(' ', '+') }}&query_place_id={{ lead.place_id }}{% endif %}" 
@@ -315,22 +384,22 @@
                                     data-analise="{{ lead.analise_ia }}"
                                     data-estrategia="{{ lead.estrategia_ia }}"
                                     data-dossie="/dossie/{{ lead.place_id }}"
-                                    class="bg-[#181B20] hover:bg-[#20242B] text-slate-200 hover:text-white border border-[#2A2F38] font-bold py-1.5 px-3 rounded-xl text-xs transition-all flex items-center gap-1.5 mx-auto">
-                                <i class="fa-solid fa-file-invoice text-[#60A5FA] text-xs"></i>
+                                    class="gl-rich-btn gl-rich-btn--secondary text-xs mx-auto">
+                                <i class="fa-solid fa-file-invoice text-[#60A5FA]"></i>
                                 <span>Dossiê</span>
                             </button>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="px-6 py-10 text-center text-slate-400 bg-[#13161B]">
+                        <td colspan="6" class="px-6 py-12 text-center text-slate-400 bg-[#13161B]">
                             <div class="ui-empty-state max-w-lg mx-auto">
-                            <div class="ui-empty-state__icon">
-                                <i class="fa-solid fa-inbox text-2xl"></i>
+                            <div class="ui-empty-state__icon mb-3">
+                                <i class="fa-solid fa-inbox text-3xl text-slate-500"></i>
                             </div>
                             <h4 class="text-white font-bold text-base">Nenhum lead encontrado</h4>
-                            <p class="text-xs text-slate-500 max-w-sm mx-auto">Esta visão está sem registros. Inicie uma nova caça de empresas sem site no menu de prospecção.</p>
-                            <a href="/" class="ui-button ui-button--primary">
+                            <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1 mb-4">Esta visão está sem registros. Inicie uma nova busca de empresas no menu de prospecção.</p>
+                            <a href="/search" class="gl-rich-btn gl-rich-btn--primary mx-auto inline-flex">
                                 <span>Iniciar Prospecção</span>
                                 <i class="fa-solid fa-arrow-right"></i>
                             </a>
@@ -343,11 +412,11 @@
         </div>
     </div>
     {% if total_pages > 1 %}
-    <nav class="flex items-center justify-between rounded-2xl border border-[#2A2F38] bg-[#0E1422] p-3" aria-label="Paginação do CRM">
+    <nav class="flex items-center justify-between rounded-2xl border border-[#2A2F38] bg-[#181B20] p-3.5 shadow-sm" aria-label="Paginação do CRM">
         {% set page_endpoint = 'crm' if crm_view == 'inbox' else 'crm_contatados' if crm_view == 'contacted' else 'crm_descartados' %}
-        <a href="{{ url_for(page_endpoint, page=page-1, **active_filters) if page > 1 else '#' }}" class="rounded-xl border border-[#2A2F38] px-4 py-2.5 text-xs font-black {{ 'pointer-events-none opacity-40' if page <= 1 else 'text-white hover:border-cyan-500/50' }}"><i class="fa-solid fa-arrow-left mr-2"></i>Anterior</a>
+        <a href="{{ url_for(page_endpoint, page=page-1, **active_filters) if page > 1 else '#' }}" class="gl-rich-btn gl-rich-btn--secondary text-xs {{ 'pointer-events-none opacity-40' if page <= 1 else '' }}"><i class="fa-solid fa-arrow-left"></i><span>Anterior</span></a>
         <span class="text-xs font-bold text-slate-400">Página <strong class="text-white">{{ page }}</strong> de {{ total_pages }}</span>
-        <a href="{{ url_for(page_endpoint, page=page+1, **active_filters) if page < total_pages else '#' }}" class="rounded-xl border border-[#2A2F38] px-4 py-2.5 text-xs font-black {{ 'pointer-events-none opacity-40' if page >= total_pages else 'text-white hover:border-cyan-500/50' }}">Próxima<i class="fa-solid fa-arrow-right ml-2"></i></a>
+        <a href="{{ url_for(page_endpoint, page=page+1, **active_filters) if page < total_pages else '#' }}" class="gl-rich-btn gl-rich-btn--secondary text-xs {{ 'pointer-events-none opacity-40' if page >= total_pages else '' }}"><span>Próxima</span><i class="fa-solid fa-arrow-right"></i></a>
     </nav>
     {% endif %}
 </div>

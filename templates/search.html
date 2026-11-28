@@ -4,62 +4,70 @@
 
 {% block content %}
 <style>
-.search-engine-status{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:20px;padding-top:16px;border-top:1px solid #2A2F38;font-size:12px;color:#94A3B8}.search-engine-status strong{color:#F1F5F9;font-weight:500}.search-engine-status a{color:#60A5FA}.campaign-page{min-width:0}.campaign-page input,.campaign-page select{max-width:100%}@media(max-width:600px){.search-engine-status{display:grid;gap:10px}.campaign-page input,.campaign-page select{font-size:16px;min-height:44px}.campaign-page button{min-height:44px}}
+.search-engine-status{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:18px;padding-top:16px;border-top:1px solid #2A2F38;font-size:12px;color:#94A3B8}
+.search-engine-status strong{color:#F1F5F9;font-weight:600}
+.search-engine-status a{color:#60A5FA;text-decoration:none}
+.search-engine-status a:hover{text-decoration:underline}
+.campaign-page{min-width:0}
+.campaign-page input,.campaign-page select{max-width:100%}
+@media(max-width:600px){.search-engine-status{display:grid;gap:10px}.campaign-page input,.campaign-page select{font-size:16px;min-height:44px}.campaign-page button{min-height:44px}}
 </style>
 <div class="campaign-page max-w-5xl mx-auto pb-16 space-y-6">
-    <section class="campaign-hero rounded-2xl border p-6 md:p-8">
-        <p class="campaign-kicker">Prospecção</p>
-        <h1 class="text-2xl md:text-3xl font-semibold tracking-tight text-white">Encontre sua próxima oportunidade</h1><span class="sr-only">Buscar novos leads</span>
+    <section class="campaign-hero gl-card p-6 md:p-8">
+        <div class="flex items-center gap-2 mb-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#60A5FA] shadow-[0_0_8px_rgba(96,165,250,0.6)]"></span>
+            <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-300">Motor de Descoberta & Inteligência</p>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-black tracking-tight text-white">Campanhas Inteligentes de Prospecção</h1><span class="sr-only">Buscar novos leads</span>
         <p class="text-slate-400 mt-2 max-w-2xl text-sm leading-relaxed">
-            Escolha o segmento e a região. Acompanhe as empresas encontradas e revise as oportunidades antes do contato.
+            Configure seu segmento e território de atuação. O motor automatizado pesquisa empresas reais, audita presença na internet e entrega oportunidades qualificadas prontas para abordagem comercial.
         </p>
         {% if intelligence_status is defined %}
         <div class="search-engine-status" aria-label="Recursos configurados">
-            <span>Gemini: <strong>{{ intelligence_status.gemini_status.label }}</strong></span>
-            <span>Busca de empresas: <strong>Gratuita</strong></span>
-            <span>Google Places pago: <strong>Desativado</strong></span>
-            <a href="/configuracoes">Ver fontes</a>
+            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-brain text-blue-400 text-xs"></i> Gemini: <strong>{{ intelligence_status.gemini_status.label }}</strong></span>
+            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot text-emerald-400 text-xs"></i> Varredura OpenStreetMap: <strong>Gratuita & Ilimitada</strong></span>
+            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-bolt text-amber-400 text-xs"></i> Google Places API: <strong>Opcional</strong></span>
+            <a href="/configuracoes" class="font-bold flex items-center gap-1"><i class="fa-solid fa-gear text-xs"></i> Gerenciar chaves</a>
         </div>
         {% endif %}
     </section>
 
-    <!-- PAINEL DE ACOMPANHAMENTO (Tempo Real) -->
-    <section id="campaign_monitor" class="hidden campaign-panel rounded-2xl border text-white p-5 md:p-6 space-y-5" aria-live="polite">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#1E293B] pb-6">
+    <!-- PAINEL DE ACOMPANHAMENTO (Tempo Real - Profitize Progress Cards) -->
+    <section id="campaign_monitor" class="hidden gl-card text-white p-5 md:p-6 space-y-5" aria-live="polite">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#2A2F38] pb-6">
             <div>
                 <div class="flex items-center gap-3">
-                    <!-- Adaptado de Uiverse Loading UI: https://uiverse.io/Shoh2008/clever-goose-73 e Spell Spinner: https://spell.sh/docs/spinner -->
                     <span id="monitor_activity" class="ui-loader" aria-hidden="true"></span>
-                    <span class="text-xs font-medium text-slate-400">Campanha atual</span>
-                    <span id="monitor_status_badge" class="rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wide border">
+                    <span class="text-xs font-semibold text-slate-400">Varredura em execução</span>
+                    <span id="monitor_status_badge" class="rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wide border border-blue-500/30 bg-blue-500/10 text-blue-300">
                         Preparando
                     </span>
                 </div>
-                <h2 id="monitor_campaign_name" class="text-xl md:text-2xl font-black text-white mt-1">
+                <h2 id="monitor_campaign_name" class="text-xl md:text-2xl font-black text-white mt-1.5">
                     Campanha #--
                 </h2>
                 <p id="monitor_campaign_subtitle" class="text-xs text-slate-400 mt-0.5">
-                    Processando regiões e qualificando leads no banco de dados.
+                    Processando regiões, identificando oportunidades e qualificando leads no banco de dados.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <button id="btn_pause_campaign" type="button" onclick="handleCampaignAction('pause')" class="inline-flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/20 transition-all">
-                    <i class="fa-solid fa-pause"></i> Pausar
+                <button id="btn_pause_campaign" type="button" onclick="handleCampaignAction('pause')" class="gl-rich-btn gl-rich-btn--secondary text-amber-300 border-amber-500/30 text-xs">
+                    <i class="fa-solid fa-pause"></i> <span>Pausar</span>
                 </button>
-                <button id="btn_resume_campaign" type="button" onclick="handleCampaignAction('resume')" class="hidden inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 transition-all">
-                    <i class="fa-solid fa-play"></i> Continuar
+                <button id="btn_resume_campaign" type="button" onclick="handleCampaignAction('resume')" class="hidden gl-rich-btn gl-rich-btn--secondary text-emerald-300 border-emerald-500/30 text-xs">
+                    <i class="fa-solid fa-play"></i> <span>Continuar</span>
                 </button>
-                <button id="btn_cancel_campaign" type="button" onclick="handleCampaignAction('cancel')" class="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition-all">
-                    <i class="fa-solid fa-stop"></i> Cancelar
+                <button id="btn_cancel_campaign" type="button" onclick="handleCampaignAction('cancel')" class="gl-rich-btn gl-rich-btn--danger text-xs">
+                    <i class="fa-solid fa-stop"></i> <span>Cancelar</span>
                 </button>
-                <a href="/crm" class="campaign-primary-button inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors">
-                    <i class="fa-solid fa-users"></i> Visualizar leads
+                <a href="/crm" class="gl-rich-btn gl-rich-btn--primary text-xs">
+                    <i class="fa-solid fa-users"></i> <span>Ver Leads no CRM</span>
                 </a>
             </div>
         </div>
 
         <!-- Barra de Progresso com Meta de Leads Qualificados -->
-        <div class="rounded-2xl bg-[#13161B] border border-[#2A2F38] p-5 space-y-3">
+        <div class="rounded-2xl bg-[#131519] border border-[#2A2F38] p-5 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Progresso da Meta</span>
@@ -67,12 +75,12 @@
                         0 de 100 leads qualificados (0%)
                     </strong>
                 </div>
-                <span id="monitor_goal_tag" class="text-xs font-bold text-blue-300 bg-cyan-500/10 border border-blue-500/20 rounded-lg px-3 py-1.5 self-start sm:self-auto">
+                <span id="monitor_goal_tag" class="text-xs font-bold text-blue-300 bg-blue-500/10 border border-blue-500/20 rounded-lg px-3 py-1.5 self-start sm:self-auto">
                     Meta: 100 leads qualificados
                 </span>
             </div>
-            <div class="h-2 w-full rounded-full bg-[#141820] overflow-hidden">
-                <div id="monitor_progress_bar" class="campaign-progress h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            <div class="h-2.5 w-full rounded-full bg-[#181B20] overflow-hidden p-0.5 border border-[#2A2F38]">
+                <div id="monitor_progress_bar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500 shadow-[0_0_10px_rgba(96,165,250,0.5)]" style="width: 0%"></div>
             </div>
             <p id="monitor_status_hint" class="text-[11px] text-slate-400 flex items-center gap-2">
                 <i class="fa-solid fa-circle-notch fa-spin text-[#60A5FA] text-xs"></i>
@@ -80,44 +88,44 @@
             </p>
         </div>
 
-        <!-- Grid de Indicadores Detalhados -->
+        <!-- Grid de Indicadores Detalhados (Profitize Metric Cards) -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div class="hidden rounded-xl bg-[#13161B] border border-[#242a35] p-3.5 text-center">
+            <div class="hidden rounded-xl bg-[#131519] border border-[#2A2F38] p-3.5 text-center">
                 <span class="block text-[10px] uppercase tracking-wider text-blue-300 font-extrabold">Meta Leads</span>
                 <strong id="stat_meta" class="text-xl font-black text-white mt-0.5 block">100</strong>
             </div>
-            <div class="metric-card rounded-xl border p-3.5">
-                <span class="block text-[10px] uppercase tracking-wider text-emerald-300 font-extrabold">Qualificados</span>
-                <strong id="stat_qualificados" class="text-xl font-black text-emerald-300 mt-0.5 block">0</strong>
+            <div class="gl-metric-card p-3.5">
+                <span class="block text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Qualificados</span>
+                <strong id="stat_qualificados" class="text-2xl font-black text-emerald-400 mt-1 block">0</strong>
             </div>
-            <div class="metric-card rounded-xl border p-3.5">
-                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Encontradas</span>
-                <strong id="stat_encontradas" class="text-xl font-black text-white mt-0.5 block">0</strong>
+            <div class="gl-metric-card p-3.5">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">Encontradas</span>
+                <strong id="stat_encontradas" class="text-2xl font-black text-white mt-1 block">0</strong>
             </div>
-            <div class="hidden rounded-xl bg-[#13161B] border border-[#2A2F38] p-3.5 text-center">
+            <div class="hidden rounded-xl bg-[#131519] border border-[#2A2F38] p-3.5 text-center">
                 <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Analisadas</span>
                 <strong id="stat_analisadas" class="text-xl font-black text-white mt-0.5 block">0</strong>
             </div>
-            <div class="hidden rounded-xl bg-[#13161B] border border-[#2A2F38] p-3.5 text-center">
+            <div class="hidden rounded-xl bg-[#131519] border border-[#2A2F38] p-3.5 text-center">
                 <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Descartadas</span>
                 <strong id="stat_descartadas" class="text-xl font-black text-rose-300 mt-0.5 block">0</strong>
             </div>
-            <div class="hidden rounded-xl bg-[#13161B] border border-[#2A2F38] p-3.5 text-center">
+            <div class="hidden rounded-xl bg-[#131519] border border-[#2A2F38] p-3.5 text-center">
                 <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Nichos</span>
                 <strong id="stat_nichos" class="text-xl font-black text-white mt-0.5 block">0</strong>
             </div>
-            <div class="metric-card rounded-xl border p-3.5">
-                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Municípios</span>
-                <strong id="stat_municipios" class="text-xl font-black text-white mt-0.5 block">0</strong>
+            <div class="gl-metric-card p-3.5">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">Municípios</span>
+                <strong id="stat_municipios" class="text-2xl font-black text-white mt-1 block">0</strong>
             </div>
-            <div class="metric-card rounded-xl border p-3.5">
-                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Consultas</span>
-                <strong id="stat_consultas" class="text-xl font-black text-white mt-0.5 block">0</strong>
+            <div class="gl-metric-card p-3.5">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">Consultas</span>
+                <strong id="stat_consultas" class="text-2xl font-black text-white mt-1 block">0</strong>
             </div>
         </div>
 
         <!-- Seção Recolhível de Detalhes das Localidades -->
-        <details class="rounded-2xl border border-[#2A2F38] bg-[#13161B] p-4 text-xs text-slate-400">
+        <details class="rounded-2xl border border-[#2A2F38] bg-[#131519] p-4 text-xs text-slate-400">
             <summary class="font-bold text-white cursor-pointer select-none flex items-center justify-between">
                 <span class="flex items-center gap-2">
                     <i class="fa-solid fa-list-check text-[#60A5FA]"></i> Visualizar detalhes das localidades pesquisadas
@@ -130,10 +138,12 @@
         </details>
     </section>
 
-    <div class="campaign-panel border rounded-2xl overflow-hidden">
-        <div class="p-6 border-b border-[#242a35]">
-            <h2 class="text-lg font-semibold text-white">Nova campanha</h2>
-            <p class="text-sm text-slate-400 mt-1">Escolha onde buscar e quais empresas fazem sentido para sua prospecção.</p>
+    <div class="gl-card border rounded-2xl overflow-hidden">
+        <div class="p-6 border-b border-[#2A2F38]">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle text-[#60A5FA]"></i> Configuração da Nova Campanha
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Defina os parâmetros de território, segmento e meta de prospecção.</p>
         </div>
 
         <form id="smart_campaign_form" onsubmit="event.preventDefault(); startSmartCampaign();" class="p-6 md:p-8 space-y-8">
@@ -489,39 +499,42 @@
     .campaign-hero,
     .campaign-panel {
         background: var(--campaign-surface);
-        border-color: var(--campaign-border);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+        border: 1px solid var(--campaign-border);
+        border-radius: 1rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
     }
     .campaign-kicker {
         margin-bottom: 0.5rem;
-        color: #93C5FD;
+        color: #60A5FA;
         font-size: 0.72rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
+        font-weight: 700;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
     }
     .campaign-primary-button {
-        background: #3B82F6;
-        border: 1px solid #60A5FA;
-        box-shadow: 0 3px 0 #1D4ED8;
+        background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+        border: 1px solid rgba(96, 165, 250, 0.5);
+        border-radius: 0.75rem;
+        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
         transform: translateY(0);
-        transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+        transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
     }
     .campaign-primary-button:hover {
-        background: #4A8FF0;
+        filter: brightness(1.1);
         transform: translateY(-1px);
-        box-shadow: 0 4px 0 #1D4ED8;
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
     }
     .campaign-primary-button:active {
-        transform: translateY(2px);
-        box-shadow: 0 1px 0 #1D4ED8;
+        transform: translateY(1px);
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
     }
     .campaign-progress {
         background: var(--campaign-accent);
     }
     .metric-card {
-        background: #0d1117;
-        border-color: var(--campaign-border);
+        background: #131519;
+        border: 1px solid var(--campaign-border);
+        border-radius: 0.75rem;
         text-align: left;
     }
     .decision-card {
@@ -529,26 +542,27 @@
         align-items: center;
         gap: 0.85rem;
         padding: 0.95rem;
-        border: 1px solid #1F2B44;
+        border: 1px solid #2A2F38;
         border-radius: 0.75rem;
-        background: #0d1117;
+        background: #181B20;
         cursor: pointer;
         transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
     }
     .decision-card:hover {
-        border-color: #3c4656;
-        background: #121821;
+        border-color: #3E4654;
+        background: #222731;
     }
     .decision-card.selected {
         border-color: #60A5FA;
-        background: rgba(96, 165, 250, 0.08);
-        box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.16);
+        background: rgba(96, 165, 250, 0.1);
+        box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.3);
     }
     .decision-icon {
         width: 2.2rem;
         height: 2.2rem;
         border-radius: 0.6rem;
-        background: #111728;
+        background: #131519;
+        border: 1px solid #2A2F38;
         color: #94A3B8;
         display: grid;
         place-items: center;
@@ -558,30 +572,32 @@
     }
     .decision-card.selected .decision-icon {
         background: #3B82F6;
+        border-color: #60A5FA;
         color: #ffffff;
     }
 
     .meta-card {
         padding: 0.9rem;
-        border: 1px solid #1F2B44;
+        border: 1px solid #2A2F38;
         border-radius: 0.75rem;
-        background: #080B12;
+        background: #181B20;
         text-align: center;
         cursor: pointer;
         transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
     }
     .meta-card:hover {
-        border-color: #3c4656;
+        border-color: #3E4654;
+        background: #222731;
     }
     .meta-card.selected {
         border-color: #60A5FA;
-        background: rgba(96, 165, 250, 0.08);
-        box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.16);
+        background: rgba(96, 165, 250, 0.1);
+        box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.3);
     }
 
     .state-pill {
-        border: 1px solid #1F2B44;
-        background: #0B101C;
+        border: 1px solid #2A2F38;
+        background: #131519;
         color: #94A3B8;
         border-radius: 0.75rem;
         min-height: 2.75rem;
@@ -596,8 +612,9 @@
         transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
     .state-pill:hover {
-        border-color: #64748b;
+        border-color: #60A5FA;
         color: #ffffff;
+        background: #181B20;
     }
     .state-pill.active {
         border-color: #60A5FA;
@@ -611,12 +628,13 @@
         height: 1.7rem;
         flex: 0 0 auto;
         border-radius: 0.5rem;
-        background: #181F2D;
+        background: #181B20;
+        border: 1px solid #2A2F38;
         color: #F1F5F9;
         font-size: 0.68rem;
         letter-spacing: 0.04em;
     }
-    .state-pill.active .state-pill__code { background: #2563EB; }
+    .state-pill.active .state-pill__code { background: #2563EB; border-color: #60A5FA; }
     .state-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
@@ -642,17 +660,18 @@
         font-size: 0.68rem;
         font-weight: 800;
         white-space: nowrap;
+        transition: all 0.15s ease;
     }
-    .state-picker-action:hover { border-color: #60A5FA; color: #F1F5F9; }
+    .state-picker-action:hover { border-color: #60A5FA; color: #F1F5F9; background: #222731; }
 
     .selected-tag {
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
         border-radius: 9999px;
-        background: #131A2B;
-        border: 1px solid #263550;
-        color: #E2E8F0;
+        background: rgba(96, 165, 250, 0.1);
+        border: 1px solid rgba(96, 165, 250, 0.25);
+        color: #BFDBFE;
         padding: 0.3rem 0.65rem 0.3rem 0.8rem;
         font-size: 0.75rem;
         font-weight: 700;
@@ -661,6 +680,7 @@
         color: #94A3B8;
         font-size: 0.85rem;
         line-height: 1;
+        cursor: pointer;
     }
     .selected-tag button:hover {
         color: #F87171;
@@ -671,10 +691,15 @@
         align-items: center;
         gap: 0.75rem;
         padding: 0.75rem;
-        border: 1px solid #1F2B44;
+        border: 1px solid #2A2F38;
         border-radius: 0.85rem;
-        background: #111728;
+        background: #181B20;
         cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .filter-option:hover {
+        background: #222731;
+        border-color: #3E4654;
     }
     @media (max-width: 640px) {
         .state-picker-header,
@@ -692,8 +717,8 @@
         width: 1.35rem;
         height: 1.35rem;
         border-radius: 0.45rem;
-        background: #080B12;
-        border: 1px solid #263550;
+        background: #131519;
+        border: 1px solid #2A2F38;
         display: grid;
         place-items: center;
         font-size: 0.7rem;
