@@ -57,6 +57,24 @@
     --gl-transition-fast: 140ms cubic-bezier(0.16, 1, 0.3, 1);
     --gl-transition-normal: 200ms cubic-bezier(0.16, 1, 0.3, 1);
     --gl-transition-smooth: 280ms cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* --- CAPITALIO DASHBOARD TOKENS (SHADCN / WATERMELON) --- */
+    /* Ref: https://registry.watermelon.sh/r/capitalio-dashboard.json */
+    --cap-bg: #151517;
+    --cap-card: #151517;
+    --cap-card-hover: #202020;
+    --cap-border: #202020;
+    --cap-border-subtle: #26262B;
+    --cap-secondary: #202020;
+    --cap-muted: #9E9E9E;
+    --cap-primary: #3B82F6;
+    --cap-radius: 0.5rem;
+    --cap-chart-1: #3B82F6;
+    --cap-chart-2: #7466F6;
+    --cap-chart-3: #FF7A00;
+    --cap-chart-4: #00DA92;
+    --cap-chart-5: #E10B05;
+    --cap-icon-bg: conic-gradient(from 90deg, #3A3D45 0%, #252830 50%, #3A3D45 100%);
 }
 
 /* Reset Base */
@@ -235,6 +253,81 @@ body {
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+/* --- CAPITALIO DASHBOARD COMPONENTS (SHADCN / WATERMELON REGISTRY) --- */
+/* Ref: https://registry.watermelon.sh/r/capitalio-dashboard.json */
+.capitalio-card {
+    background-color: var(--cap-card);
+    border: 1px solid var(--cap-border-subtle);
+    border-radius: var(--cap-radius);
+    padding: 18px 20px;
+    box-shadow: inset 4px 0 4px 0 rgb(255 255 255 / 2.5%), 0 1px 3px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: background-color var(--gl-transition-fast), border-color var(--gl-transition-fast), box-shadow var(--gl-transition-fast);
+}
+
+.capitalio-card:hover {
+    background-color: var(--cap-card-hover);
+    border-color: rgba(96, 165, 250, 0.3);
+}
+
+.dashboard-icon-badge {
+    background: var(--cap-icon-bg);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 1px 1px 0 rgb(0 0 0 / 25%);
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.shadow-custom {
+    box-shadow: inset 4px 0 4px 0 rgb(255 255 255 / 3%);
+}
+
+.capitalio-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.capitalio-card__title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cap-muted);
+    letter-spacing: -0.01em;
+}
+
+.capitalio-card__value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1;
+    letter-spacing: -0.02em;
+}
+
+.capitalio-card__change {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cap-chart-4);
+}
+
+.capitalio-card__change--neutral {
+    color: var(--cap-muted);
+}
+
+.capitalio-card__change--accent {
+    color: var(--cap-chart-1);
 }
 
 .gl-indicator-chart__header {

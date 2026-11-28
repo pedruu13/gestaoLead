@@ -6,80 +6,92 @@
 {% block content %}
 <div class="crm-page pb-12 space-y-6">
 
-    <!-- COCKPIT EXECUTIVO: PROGRESS METRIC CARDS (PROFITIZE DESIGN SYSTEM) -->
-    <!-- Ref: https://profitize.com.br/build/componentes/progress-metric-card -->
+    <!-- COCKPIT EXECUTIVO: CAPITALIO DASHBOARD & PROFITIZE METRIC CARDS -->
+    <!-- Ref: https://registry.watermelon.sh/r/capitalio-dashboard.json -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Card 1: Pipeline Ativo -->
-        <div class="gl-metric-card">
-            <div class="gl-metric-card__header">
-                <span class="gl-metric-card__label"><i class="fa-solid fa-users text-blue-400 mr-1.5"></i>Pipeline Ativo</span>
-                <span class="gl-metric-card__period">{% if crm_view == 'inbox' %}A Abordar{% elif crm_view == 'contacted' %}Contatados{% else %}Descartados{% endif %}</span>
+        <div class="capitalio-card">
+            <div class="flex items-center justify-between gap-3">
+                <span class="text-xs font-medium text-slate-400">Pipeline Ativo</span>
+                <div class="dashboard-icon-badge text-blue-400">
+                    <i class="fa-solid fa-users text-xs"></i>
+                </div>
             </div>
-            <div class="gl-metric-card__body">
-                <span class="gl-metric-card__value">{{ total_leads }}</span>
-                <span class="gl-metric-card__badge gl-metric-card__badge--accent">
-                    <i class="fa-solid fa-layer-group"></i> Total
-                </span>
+            <div class="flex items-end justify-between gap-2 mt-4">
+                <div class="text-3xl font-bold text-white leading-none tracking-tight">{{ total_leads }}</div>
+                <div class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-400 pb-0.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                    <span>{% if crm_view == 'inbox' %}A Abordar{% elif crm_view == 'contacted' %}Contatados{% else %}Descartados{% endif %}</span>
+                </div>
             </div>
-            <div class="gl-metric-card__progress">
+            <div class="gl-metric-card__progress mt-3">
                 <div class="gl-metric-card__progress-fill" style="width: 100%;"></div>
             </div>
         </div>
 
         <!-- Card 2: Com WhatsApp / Contato Direto -->
-        <div class="gl-metric-card">
-            <div class="gl-metric-card__header">
-                <span class="gl-metric-card__label"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1.5"></i>Com WhatsApp</span>
-                <span class="gl-metric-card__period">1-Clique Pronto</span>
+        <div class="capitalio-card">
+            <div class="flex items-center justify-between gap-3">
+                <span class="text-xs font-medium text-slate-400">Com WhatsApp</span>
+                <div class="dashboard-icon-badge text-emerald-400">
+                    <i class="fa-brands fa-whatsapp text-sm"></i>
+                </div>
             </div>
-            <div class="gl-metric-card__body">
-                <span class="gl-metric-card__value">{{ leads | selectattr('whatsapp_link') | list | length }}</span>
-                <span class="gl-metric-card__badge gl-metric-card__badge--success">
-                    <i class="fa-solid fa-bolt"></i> Direto
-                </span>
+            <div class="flex items-end justify-between gap-2 mt-4">
+                <div class="text-3xl font-bold text-white leading-none tracking-tight">{{ leads | selectattr('whatsapp_link') | list | length }}</div>
+                <div class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 pb-0.5">
+                    <i class="fa-solid fa-arrow-trend-up text-[10px]"></i>
+                    <span>1-Clique Pronto</span>
+                </div>
             </div>
-            <div class="gl-metric-card__progress">
-                <div class="gl-metric-card__progress-fill" style="width: {% if leads|length > 0 %}{{ (((leads | selectattr('whatsapp_link') | list | length) / (leads|length)) * 100)|round }}{% else %}0{% endif %}%;"></div>
+            <div class="gl-metric-card__progress mt-3">
+                <div class="gl-metric-card__progress-fill bg-emerald-500" style="width: {% if leads|length > 0 %}{{ (((leads | selectattr('whatsapp_link') | list | length) / (leads|length)) * 100)|round }}{% else %}0{% endif %}%;"></div>
             </div>
         </div>
 
         <!-- Card 3: Oportunidades de Site -->
-        <div class="gl-metric-card">
-            <div class="gl-metric-card__header">
-                <span class="gl-metric-card__label"><i class="fa-solid fa-globe text-cyan-400 mr-1.5"></i>Oportunidade Site</span>
-                <span class="gl-metric-card__period">Construção / Criação</span>
+        <div class="capitalio-card">
+            <div class="flex items-center justify-between gap-3">
+                <span class="text-xs font-medium text-slate-400">Oportunidade Site</span>
+                <div class="dashboard-icon-badge text-cyan-400">
+                    <i class="fa-solid fa-globe text-xs"></i>
+                </div>
             </div>
-            <div class="gl-metric-card__body">
-                <span class="gl-metric-card__value">{{ leads | selectattr('site_opportunity_status', 'equalto', 'Construção de site') | list | length }}</span>
-                <span class="gl-metric-card__badge gl-metric-card__badge--accent">
-                    <i class="fa-solid fa-bullseye"></i> Alvo
-                </span>
+            <div class="flex items-end justify-between gap-2 mt-4">
+                <div class="text-3xl font-bold text-white leading-none tracking-tight">{{ leads | selectattr('site_opportunity_status', 'equalto', 'Construção de site') | list | length }}</div>
+                <div class="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-400 pb-0.5">
+                    <i class="fa-solid fa-bullseye text-[10px]"></i>
+                    <span>Alvo Consultivo</span>
+                </div>
             </div>
-            <div class="gl-metric-card__progress">
-                <div class="gl-metric-card__progress-fill" style="width: 80%;"></div>
+            <div class="gl-metric-card__progress mt-3">
+                <div class="gl-metric-card__progress-fill bg-cyan-400" style="width: 80%;"></div>
             </div>
         </div>
 
         <!-- Card 4: Retornos & Ações Pendentes -->
-        <div class="gl-metric-card">
-            <div class="gl-metric-card__header">
-                <span class="gl-metric-card__label"><i class="fa-solid fa-clock-rotate-left text-amber-400 mr-1.5"></i>Ações Pendentes</span>
-                <span class="gl-metric-card__period">Hoje / Atrasados</span>
+        <div class="capitalio-card">
+            <div class="flex items-center justify-between gap-3">
+                <span class="text-xs font-medium text-slate-400">Ações Pendentes</span>
+                <div class="dashboard-icon-badge text-amber-400">
+                    <i class="fa-solid fa-clock-rotate-left text-xs"></i>
+                </div>
             </div>
-            <div class="gl-metric-card__body">
-                <span class="gl-metric-card__value">{{ (follow_up_counts.hoje or 0) + (follow_up_counts.atrasado or 0) }}</span>
-                <span class="gl-metric-card__badge {% if (follow_up_counts.atrasado or 0) > 0 %}gl-metric-card__badge--warning{% else %}gl-metric-card__badge--neutral{% endif %}">
-                    <i class="fa-solid fa-calendar-day"></i> {{ follow_up_counts.hoje or 0 }} hoje
-                </span>
+            <div class="flex items-end justify-between gap-2 mt-4">
+                <div class="text-3xl font-bold text-white leading-none tracking-tight">{{ (follow_up_counts.hoje or 0) + (follow_up_counts.atrasado or 0) }}</div>
+                <div class="inline-flex items-center gap-1 text-[11px] font-semibold {% if (follow_up_counts.atrasado or 0) > 0 %}text-rose-400{% else %}text-amber-400{% endif %} pb-0.5">
+                    <i class="fa-solid fa-calendar-day text-[10px]"></i>
+                    <span>{{ follow_up_counts.hoje or 0 }} hoje</span>
+                </div>
             </div>
-            <div class="gl-metric-card__progress">
+            <div class="gl-metric-card__progress mt-3">
                 <div class="gl-metric-card__progress-fill" style="width: {% if (follow_up_counts.atrasado or 0) > 0 %}100%{% else %}40%{% endif %}; background: #F59E0B;"></div>
             </div>
         </div>
     </div>
 
-    <!-- Header e Cockpit de Filtros -->
-    <div class="crm-command-bar gl-card p-5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
+    <!-- Header e Cockpit de Filtros (Capitalio Dashboard DetailHeader) -->
+    <div class="crm-command-bar capitalio-card shadow-custom p-5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
         <div>
             <div class="flex items-center gap-2 mb-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#60A5FA] shadow-[0_0_8px_rgba(96,165,250,0.6)]"></span>
@@ -228,10 +240,10 @@
         </div>
     </div>
     
-    <!-- Cartões operacionais para celular (Spell & UIverse Clean Dark) -->
+    <!-- Cartões operacionais para celular (Capitalio Dashboard Mobile Cards) -->
     <div class="grid gap-3.5 md:hidden" id="mobile-lead-list">
         {% for lead in leads %}
-        <article class="lead-item gl-card p-4 transition-all" data-place-id="{{ lead.place_id }}"
+        <article class="lead-item capitalio-card shadow-custom p-4 transition-all" data-place-id="{{ lead.place_id }}"
                  data-name="{{ lead.nome | lower }}" data-niche="{{ lead.nicho | lower }}"
                  data-status="{{ 'Contatado' if lead.status == 'Contato Feito' else lead.status }}"
                  data-faixa-potential="{{ lead.faixa_potencial }}" data-followup="{{ lead.follow_up_state }}"
@@ -284,9 +296,9 @@
         {% endfor %}
     </div>
 
-    <!-- Tabela Executiva de Leads (Clean Dark Data Table) -->
-    <!-- Ref: Profitize Dashboard / Clean Dark -->
-    <div class="crm-data-shell gl-table-container hidden md:block">
+    <!-- Tabela Executiva de Leads (Capitalio Clean Dark Table) -->
+    <!-- Ref: https://registry.watermelon.sh/r/capitalio-dashboard.json -->
+    <div class="crm-data-shell gl-table-container capitalio-card shadow-custom p-0 overflow-hidden hidden md:block">
         <div class="overflow-x-auto w-full">
             <table class="gl-table w-full text-left border-collapse min-w-[850px]">
                 <thead>
