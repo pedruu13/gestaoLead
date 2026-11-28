@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261123-v2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='20261128-v8') }}">
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 bg-[#0F1115] text-[#F1F5F9] antialiased">
 
@@ -43,25 +43,25 @@
 
                 <div class="gl-label-input-group">
                     <label for="username">Usuário</label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                    <div class="relative flex items-center">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 z-10">
                             {{ icon('user', 'w-4 h-4') }}
                         </div>
                         <input type="text" id="username" name="username" required autofocus autocomplete="username"
                                placeholder="Seu nome de usuário"
-                               class="gl-input w-full pl-9">
+                               class="gl-input w-full !pl-10">
                     </div>
                 </div>
 
                 <div class="gl-label-input-group">
                     <label for="password">Senha</label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                    <div class="relative flex items-center">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 z-10">
                             {{ icon('lock', 'w-4 h-4') }}
                         </div>
                         <input type="password" id="password" name="password" required autocomplete="current-password"
                                placeholder="Sua chave de acesso"
-                               class="gl-input w-full pl-9">
+                               class="gl-input w-full !pl-10">
                     </div>
                 </div>
 
