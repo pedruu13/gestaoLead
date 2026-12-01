@@ -519,10 +519,10 @@ body {
 }
 
 /* Regras de especificidade para inputs com ícones internos */
-.gl-input.pl-8, input[type="text"].pl-8, input[type="password"].pl-8 { padding-left: 2rem !important; }
-.gl-input.pl-9, input[type="text"].pl-9, input[type="password"].pl-9 { padding-left: 2.25rem !important; }
+.gl-input.pl-8, input[type="text"].pl-8, input[type="password"].pl-8, .gl-input.\!pl-8, input.\!pl-8 { padding-left: 2rem !important; }
+.gl-input.pl-9, input[type="text"].pl-9, input[type="password"].pl-9, .gl-input.\!pl-9, input.\!pl-9 { padding-left: 2.25rem !important; }
 .gl-input.pl-10, input[type="text"].pl-10, input[type="password"].pl-10, .gl-input.\!pl-10, input.\!pl-10 { padding-left: 2.5rem !important; }
-.gl-input.pr-12, input[type="text"].pr-12, input[type="password"].pr-12 { padding-right: 3rem !important; }
+.gl-input.pr-12, input[type="text"].pr-12, input[type="password"].pr-12, .gl-input.\!pr-12, input.\!pr-12 { padding-right: 3.5rem !important; }
 
 .gl-input:hover, input:hover, select:hover, textarea:hover {
     border-color: var(--gl-border-strong);

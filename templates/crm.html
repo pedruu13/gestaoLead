@@ -91,129 +91,39 @@
     </div>
 
     <!-- Header e Cockpit de Filtros (Capitalio Dashboard DetailHeader) -->
-    <div class="crm-command-bar capitalio-card shadow-custom p-5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
-        <div>
-            <div class="flex items-center gap-2 mb-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#60A5FA] shadow-[0_0_8px_rgba(96,165,250,0.6)]"></span>
-                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-300">Pipeline Comercial Ativo</p>
-            </div>
-            <h1 class="text-2xl md:text-3xl font-black text-white tracking-tight">{% if crm_view == 'inbox' %}Leads a Abordar{% elif crm_view == 'contacted' %}Contatos em Andamento{% else %}Leads Descartados{% endif %}</h1>
-            <p class="text-xs text-slate-400 mt-1 max-w-xl leading-relaxed">{% if crm_view == 'inbox' %}Empresas qualificadas prontas para primeiro contato comercial.{% elif crm_view == 'contacted' %}Leads em negociação, com retornos agendados e histórico registrado.{% else %}Registros retirados da esteira principal.{% endif %} Exibindo até 20 por página (total: <strong class="text-white">{{ total_leads }}</strong> lead(s)).</p>
-            
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-                <button id="crm_filter_toggle" type="button" onclick="toggleCrmFilters()" class="gl-rich-btn gl-rich-btn--secondary text-xs" aria-expanded="false" aria-controls="crm_filters_panel">
-                    <i class="fa-solid fa-sliders text-[#60A5FA]"></i>
-                    <span>Filtros e Segmentação</span>
-                    {% if active_filters %}<span class="ml-1 px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-bold">{{ active_filters|length }}</span>{% endif %}
-                </button>
-
-                {% if crm_view == 'inbox' %}
-                <button type="button" onclick="aplicarFiltroRapido('atrasado')" class="gl-badge-pill gl-badge-pill--danger hover:opacity-90 cursor-pointer text-[10px] font-bold uppercase tracking-wider py-1 px-3">
-                    <span class="gl-badge-dot"></span>{{ follow_up_counts.atrasado or 0 }} atrasados
-                </button>
-                <button type="button" onclick="aplicarFiltroRapido('hoje')" class="gl-badge-pill gl-badge-pill--warning hover:opacity-90 cursor-pointer text-[10px] font-bold uppercase tracking-wider py-1 px-3">
-                    <span class="gl-badge-dot"></span>{{ follow_up_counts.hoje or 0 }} para hoje
-                </button>
-                <button type="button" onclick="aplicarFiltroRapido('sem_acao')" class="gl-badge-pill gl-badge-pill--neutral hover:opacity-90 cursor-pointer text-[10px] font-bold uppercase tracking-wider py-1 px-3">
-                    <span class="gl-badge-dot"></span>{{ follow_up_counts.sem_acao or 0 }} sem próxima ação
-                </button>
-                {% endif %}
-            </div>
-        </div>
-        
-        <!-- Filtros em Tempo Real -->
-        <!-- Adaptado de Spell Label Input: https://spell.sh/docs/label-input & Kbd: https://spell.sh/docs/kbd -->
-        <div id="crm_filters_panel" class="crm-filter-panel flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full xl:w-auto">
-            <!-- Busca por Nome com Atalho visual -->
-            <div class="relative w-full sm:w-56">
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i>
+    <div class="crm-command-bar capitalio-card shadow-custom p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#60A5FA] shadow-[0_0_8px_rgba(96,165,250,0.6)]"></span>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-300">Pipeline Comercial Ativo</p>
                 </div>
-                <input type="text" id="filter_nome" data-clearable value="{{ crm_filters.nome }}" oninput="queueCrmFilterUpdate()" class="gl-input !pl-9 !pr-12 text-xs" placeholder="Buscar por empresa..." aria-label="Buscar empresa no CRM">
-                <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
-                    <span class="gl-kbd text-[9px]">Ctrl K</span>
+                <h1 class="text-2xl md:text-3xl font-black text-white tracking-tight">{% if crm_view == 'inbox' %}Leads a Abordar{% elif crm_view == 'contacted' %}Contatos em Andamento{% else %}Leads Descartados{% endif %}</h1>
+                <p class="text-xs text-slate-400 mt-1 max-w-xl leading-relaxed">{% if crm_view == 'inbox' %}Empresas qualificadas prontas para primeiro contato comercial.{% elif crm_view == 'contacted' %}Leads em negociação, com retornos agendados e histórico registrado.{% else %}Registros retirados da esteira principal.{% endif %} Exibindo até 20 por página (total: <strong class="text-white">{{ total_leads }}</strong> lead(s)).</p>
+
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <button id="crm_filter_toggle" type="button" onclick="toggleCrmFilters()" class="gl-rich-btn gl-rich-btn--secondary text-xs" aria-expanded="false" aria-controls="crm_filters_panel">
+                        <i class="fa-solid fa-sliders text-[#60A5FA]"></i>
+                        <span>Filtros e Segmentação</span>
+                        {% if active_filters %}<span class="ml-1 px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-bold">{{ active_filters|length }}</span>{% endif %}
+                    </button>
+
+                    {% if crm_view == 'inbox' %}
+                    <button type="button" onclick="aplicarFiltroRapido('atrasado')" class="gl-badge-pill gl-badge-pill--danger hover:opacity-90 cursor-pointer text-[10px] font-bold uppercase tracking-wider py-1 px-3">
+                        <span class="gl-badge-dot"></span>{{ follow_up_counts.atrasado or 0 }} atrasados
+                    </button>
+                    <button type="button" onclick="aplicarFiltroRapido('hoje')" class="gl-badge-pill gl-badge-pill--warning hover:opacity-90 cursor-pointer text-[10px] font-bold uppercase tracking-wider py-1 px-3">
+                        <span class="gl-badge-dot"></span>{{ follow_up_counts.hoje or 0 }} para hoje
+                    </button>
+                    <button type="button" onclick="aplicarFiltroRapido('sem_acao')" class="gl-badge-pill gl-badge-pill--neutral hover:opacity-90 cursor-pointer text-[10px] font-bold uppercase tracking-wider py-1 px-3">
+                        <span class="gl-badge-dot"></span>{{ follow_up_counts.sem_acao or 0 }} sem próxima ação
+                    </button>
+                    {% endif %}
                 </div>
             </div>
 
-            <label class="w-full sm:w-28 text-[9px] font-bold uppercase tracking-wider text-slate-400">Score mín.
-                <input id="filter_min_score" type="number" min="0" max="100" value="{{ crm_filters.min_score or '' }}" onchange="applyCrmFilters()" class="gl-input mt-1 p-2 text-xs text-center font-bold" placeholder="0">
-            </label>
-
-            <div class="relative w-full sm:w-44">
-                <select id="filter_quality" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
-                    <option value="">Qualquer qualidade</option>
-                    <option value="Confiável" {{ 'selected' if crm_filters.qualidade == 'Confiável' else '' }}>Dados confiáveis</option>
-                    <option value="Incompleto" {{ 'selected' if crm_filters.qualidade == 'Incompleto' else '' }}>Dados incompletos</option>
-                    <option value="Revisar" {{ 'selected' if crm_filters.qualidade == 'Revisar' else '' }}>Revisão necessária</option>
-                </select>
-            </div>
-
-            <div class="relative w-full sm:w-44">
-                <select id="filter_validation" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
-                    <option value="">Qualquer validação</option>
-                    {% for value in ['CONFIRMADO', 'PROVÁVEL', 'NÃO VERIFICADO'] %}<option value="{{ value }}" {{ 'selected' if crm_filters.validacao == value else '' }}>{{ value }}</option>{% endfor %}
-                </select>
-            </div>
-
-            <div class="relative w-full sm:w-44">
-                <select id="filter_source" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
-                    <option value="">Todas as origens</option>
-                    <option value="google_places" {{ 'selected' if crm_filters.origem == 'google_places' else '' }}>Google Places API</option>
-                    <option value="openstreetmap" {{ 'selected' if crm_filters.origem == 'openstreetmap' else '' }}>OpenStreetMap</option>
-                    <option value="legacy_maps" {{ 'selected' if crm_filters.origem == 'legacy_maps' else '' }}>Google Maps legado</option>
-                </select>
-            </div>
-
-            <div class="relative w-full sm:w-48">
-                <select id="filter_site_opportunity" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
-                    <option value="">Oportunidades de Site</option>
-                    {% for value, label in [('Construção de site', 'Precisa de um site'), ('Site com oportunidade de melhoria', 'Site para melhorar'), ('Revisão manual', 'Revisar site'), ('Site encontrado — sem sinal claro', 'Sem sinal claro')] %}
-                    <option value="{{ value }}" {{ 'selected' if crm_filters.site == value else '' }}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="relative w-full sm:w-44">
-                <select id="filter_followup" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
-                    <option value="">Todos os follow-ups</option>
-                    <option value="atrasado" {{ 'selected' if crm_filters.followup == 'atrasado' else '' }}>Atrasados</option>
-                    <option value="hoje" {{ 'selected' if crm_filters.followup == 'hoje' else '' }}>Para hoje</option>
-                    <option value="proximo" {{ 'selected' if crm_filters.followup == 'proximo' else '' }}>Próximos</option>
-                    <option value="sem_acao" {{ 'selected' if crm_filters.followup == 'sem_acao' else '' }}>Sem próxima ação</option>
-                </select>
-            </div>
-            
-            <!-- Filtro Status -->
-            {% if crm_view == 'contacted' %}<div class="relative w-full sm:w-44">
-                <select id="filter_status" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
-                    <option value="">Todas as etapas</option>
-                    <option value="Novo" {{ 'selected' if crm_filters.status == 'Novo' else '' }}>A abordar</option>
-                    <option value="Contatado" {{ 'selected' if crm_filters.status == 'Contatado' else '' }}>Contatado</option>
-                    <option value="Conversando" {{ 'selected' if crm_filters.status == 'Conversando' else '' }}>Conversando</option>
-                    <option value="Fechado" {{ 'selected' if crm_filters.status == 'Fechado' else '' }}>Fechado</option>
-                    <option value="Não fechado" {{ 'selected' if crm_filters.status == 'Não fechado' else '' }}>Não fechado</option>
-                </select>
-            </div>{% endif %}
-
-            <div class="relative w-full sm:w-44">
-                <select id="filter_potencial" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
-                    <option value="">Todas as prioridades</option>
-                    <option value="Prioridade" {{ 'selected' if crm_filters.potencial == 'Prioridade' else '' }}>Prioridade</option>
-                    <option value="Oportunidade secundária" {{ 'selected' if crm_filters.potencial == 'Oportunidade secundária' else '' }}>Oportunidade secundária</option>
-                    <option value="Exploração" {{ 'selected' if crm_filters.potencial == 'Exploração' else '' }}>Exploração</option>
-                </select>
-            </div>
-
-            <!-- Filtro Nicho -->
-            <div class="relative w-full sm:w-44">
-                <select id="filter_nicho" onchange="applyCrmFilters()" class="gl-input text-xs font-semibold cursor-pointer">
-                    <option value="">Todos os Nichos</option>
-                    {% for niche in available_niches %}<option value="{{ niche }}" {{ 'selected' if crm_filters.nicho|lower == niche|lower else '' }}>{{ niche }}</option>{% endfor %}
-                </select>
-            </div>
-
-            <!-- Ações em Lote (Spell Rich Buttons) -->
-            <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+            <!-- Ações em Lote (Organizadas à direita, sem colidir com filtros) -->
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end">
                 <button id="clear_crm_filters" type="button" onclick="clearCrmFilters()" class="{{ 'flex' if active_filters else 'hidden' }} gl-rich-btn gl-rich-btn--secondary text-xs">
                     <i class="fa-solid fa-xmark text-slate-400"></i> Limpar filtros{% if active_filters %} ({{ active_filters|length }}){% endif %}
                 </button>
@@ -241,6 +151,96 @@
                 <a href="/export/csv" class="gl-rich-btn gl-rich-btn--secondary text-xs">
                     <i class="fa-solid fa-file-arrow-down text-slate-400"></i> CSV
                 </a>
+            </div>
+        </div>
+
+        <!-- Filtros em Tempo Real (Grid alinhado, sem sobreposição) -->
+        <div id="crm_filters_panel" class="crm-filter-panel pt-4 border-t border-[#2A2F38] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
+            <div class="relative w-full">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i>
+                </div>
+                <input type="text" id="filter_nome" data-clearable value="{{ crm_filters.nome }}" oninput="queueCrmFilterUpdate()" class="gl-input w-full h-9 !pl-9 !pr-12 text-xs" placeholder="Buscar por empresa..." aria-label="Buscar empresa no CRM">
+                <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+                    <span class="gl-kbd text-[9px]">Ctrl K</span>
+                </div>
+            </div>
+
+            <div class="w-full">
+                <input id="filter_min_score" type="number" min="0" max="100" value="{{ crm_filters.min_score or '' }}" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold" placeholder="Score mínimo (0 a 100)" aria-label="Score mínimo">
+            </div>
+
+            <div class="w-full">
+                <select id="filter_quality" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Qualquer qualidade</option>
+                    <option value="Confiável" {{ 'selected' if crm_filters.qualidade == 'Confiável' else '' }}>Dados confiáveis</option>
+                    <option value="Incompleto" {{ 'selected' if crm_filters.qualidade == 'Incompleto' else '' }}>Dados incompletos</option>
+                    <option value="Revisar" {{ 'selected' if crm_filters.qualidade == 'Revisar' else '' }}>Revisão necessária</option>
+                </select>
+            </div>
+
+            <div class="w-full">
+                <select id="filter_validation" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Qualquer validação</option>
+                    {% for value in ['CONFIRMADO', 'PROVÁVEL', 'NÃO VERIFICADO'] %}<option value="{{ value }}" {{ 'selected' if crm_filters.validacao == value else '' }}>{{ value }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="w-full">
+                <select id="filter_source" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Todas as origens</option>
+                    <option value="google_places" {{ 'selected' if crm_filters.origem == 'google_places' else '' }}>Google Places API</option>
+                    <option value="openstreetmap" {{ 'selected' if crm_filters.origem == 'openstreetmap' else '' }}>OpenStreetMap</option>
+                    <option value="legacy_maps" {{ 'selected' if crm_filters.origem == 'legacy_maps' else '' }}>Google Maps legado</option>
+                </select>
+            </div>
+
+            <div class="w-full">
+                <select id="filter_site_opportunity" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Oportunidades de Site</option>
+                    {% for value, label in [('Construção de site', 'Precisa de um site'), ('Site com oportunidade de melhoria', 'Site para melhorar'), ('Revisão manual', 'Revisar site'), ('Site encontrado — sem sinal claro', 'Sem sinal claro')] %}
+                    <option value="{{ value }}" {{ 'selected' if crm_filters.site == value else '' }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="w-full">
+                <select id="filter_followup" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Todos os follow-ups</option>
+                    <option value="atrasado" {{ 'selected' if crm_filters.followup == 'atrasado' else '' }}>Atrasados</option>
+                    <option value="hoje" {{ 'selected' if crm_filters.followup == 'hoje' else '' }}>Para hoje</option>
+                    <option value="proximo" {{ 'selected' if crm_filters.followup == 'proximo' else '' }}>Próximos</option>
+                    <option value="sem_acao" {{ 'selected' if crm_filters.followup == 'sem_acao' else '' }}>Sem próxima ação</option>
+                </select>
+            </div>
+
+            {% if crm_view == 'contacted' %}
+            <div class="w-full">
+                <select id="filter_status" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Todas as etapas</option>
+                    <option value="Novo" {{ 'selected' if crm_filters.status == 'Novo' else '' }}>A abordar</option>
+                    <option value="Contatado" {{ 'selected' if crm_filters.status == 'Contatado' else '' }}>Contatado</option>
+                    <option value="Conversando" {{ 'selected' if crm_filters.status == 'Conversando' else '' }}>Conversando</option>
+                    <option value="Fechado" {{ 'selected' if crm_filters.status == 'Fechado' else '' }}>Fechado</option>
+                    <option value="Não fechado" {{ 'selected' if crm_filters.status == 'Não fechado' else '' }}>Não fechado</option>
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="w-full">
+                <select id="filter_potencial" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Todas as prioridades</option>
+                    <option value="Prioridade" {{ 'selected' if crm_filters.potencial == 'Prioridade' else '' }}>Prioridade</option>
+                    <option value="Oportunidade secundária" {{ 'selected' if crm_filters.potencial == 'Oportunidade secundária' else '' }}>Oportunidade secundária</option>
+                    <option value="Exploração" {{ 'selected' if crm_filters.potencial == 'Exploração' else '' }}>Exploração</option>
+                </select>
+            </div>
+
+            <div class="w-full {% if crm_view != 'contacted' %}sm:col-span-2 lg:col-span-4{% endif %}">
+                <select id="filter_nicho" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Todos os Nichos</option>
+                    {% for niche in available_niches %}<option value="{{ niche }}" {{ 'selected' if crm_filters.nicho|lower == niche|lower else '' }}>{{ niche }}</option>{% endfor %}
+                </select>
             </div>
         </div>
     </div>
@@ -284,7 +284,7 @@
                 <span class="col-span-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-center text-xs font-black text-rose-300"><i class="fa-solid fa-ban mr-1.5"></i>Não contatar</span>
                 {% elif lead.whatsapp_link %}
                 <div class="col-span-2 grid grid-cols-2 gap-2">
-                    <button type="button" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 text-white font-black"><i class="fa-brands fa-whatsapp text-sm mr-1.5"></i><span>1-Clique</span></button>
+                    <button type="button" data-quick-btn="{{ lead.place_id }}" data-stage="etapa1" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 text-white font-black"><i class="fa-brands fa-whatsapp text-sm mr-1.5"></i><span>1-Clique (Etapa 1)</span></button>
                     <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--secondary"><i class="fa-solid fa-paper-plane text-[#60A5FA]"></i><span>Terminal</span></button>
                 </div>
                 {% elif lead.email %}
@@ -369,8 +369,8 @@
                             <span class="flex w-max items-center rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-black text-rose-300"><i class="fa-solid fa-ban mr-1.5"></i> Não contatar</span>
                             {% elif lead.whatsapp_link %}
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <button type="button" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" title="Disparo 1-Clique: Abre WhatsApp na Etapa 1 e já marca como Contatado automaticamente" class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 !px-3 !py-1.5 !rounded-xl !text-xs !shadow-sm transition-all active:scale-[0.98]">
-                                    <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> 1-Clique
+                                <button type="button" data-quick-btn="{{ lead.place_id }}" data-stage="etapa1" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" title="Disparo 1-Clique: Envia Etapa 1 no WhatsApp e libera Etapa 2 aqui mesmo" class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 !px-3 !py-1.5 !rounded-xl !text-xs !shadow-sm transition-all active:scale-[0.98]">
+                                    <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> <span>1-Clique (Etapa 1)</span>
                                 </button>
                                 <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--secondary text-xs">
                                     <i class="fa-solid fa-paper-plane text-xs text-[#60A5FA]"></i> Terminal
@@ -384,9 +384,9 @@
                             <span class="text-slate-500 text-xs italic">Sem contato direto</span>
                             {% endif %}
                             {% if lead.whatsapp_link and contact_payloads.get(lead.place_id) %}
-                            <div class="mt-2 max-w-xs rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-2 text-[11px] text-slate-300 flex items-start justify-between gap-2">
-                                <span class="line-clamp-2 leading-snug" title="{{ contact_payloads[lead.place_id].etapa1 }}">{{ contact_payloads[lead.place_id].etapa1 }}</span>
-                                <button type="button" onclick="copiarMensagemRapida('{{ lead.place_id }}', this)" class="shrink-0 rounded-md border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2 py-1 text-[10px] font-bold text-slate-300" title="Copiar mensagem Etapa 1">
+                            <div data-quick-box="{{ lead.place_id }}" class="mt-2 max-w-xs rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-2 text-[11px] text-slate-300 flex items-start justify-between gap-2">
+                                <span data-quick-msg="{{ lead.place_id }}" class="line-clamp-2 leading-snug" title="{{ contact_payloads[lead.place_id].etapa1 }}">{{ contact_payloads[lead.place_id].etapa1 }}</span>
+                                <button type="button" onclick="copiarMensagemRapida('{{ lead.place_id }}', this)" class="shrink-0 rounded-md border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2 py-1 text-[10px] font-bold text-slate-300" title="Copiar mensagem">
                                     <i class="fa-regular fa-copy"></i>
                                 </button>
                             </div>
@@ -648,9 +648,10 @@
     function toggleCrmFilters() {
         const panel = document.getElementById('crm_filters_panel');
         const button = document.getElementById('crm_filter_toggle');
-        const expanded = panel.classList.toggle('is-expanded');
+        const isHidden = panel.classList.toggle('hidden');
+        const expanded = !isHidden;
         button.setAttribute('aria-expanded', String(expanded));
-        button.innerHTML = `<i class="fa-solid fa-sliders"></i>${expanded ? 'Recolher filtros' : 'Filtros e ações'}`;
+        button.innerHTML = `<i class="fa-solid fa-sliders text-[#60A5FA]"></i> <span>${expanded ? 'Ocultar filtros' : 'Filtros e Segmentação'}</span>`;
     }
     const whatsappCloudEnabled = {{ whatsapp_cloud_enabled | tojson }};
     const contactPayloads = {{ contact_payloads | tojson | safe }};
@@ -895,7 +896,9 @@
 
     async function copiarMensagemRapida(placeId, btn) {
         const payload = contactPayloads[placeId];
-        const text = payload?.etapa1 || payload?.copy || '';
+        const quickBtn = document.querySelector(`[data-quick-btn="${placeId}"]`);
+        const stage = quickBtn?.dataset?.stage || 'etapa1';
+        const text = (stage === 'etapa2' ? payload?.etapa2 : payload?.etapa1) || payload?.copy || '';
         if (!text) return showAppToast('Nenhuma mensagem pronta para este lead.', 'error');
         try {
             await navigator.clipboard.writeText(text);
@@ -904,7 +907,7 @@
                 btn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i>';
                 setTimeout(() => { btn.innerHTML = orig; }, 1200);
             }
-            showAppToast('Mensagem Etapa 1 copiada!');
+            showAppToast(`Mensagem (${stage === 'etapa2' ? 'Etapa 2' : 'Etapa 1'}) copiada!`);
         } catch (e) {
             showAppToast('Não foi possível copiar.', 'error');
         }
@@ -920,33 +923,55 @@
             showAppToast('Este lead não possui WhatsApp cadastrado.', 'error');
             return;
         }
-        const msg = payload.etapa1 || payload.copy || 'Olá, tudo bem?';
+        const quickBtns = document.querySelectorAll(`[data-quick-btn="${placeId}"]`);
+        const currentStage = quickBtns[0]?.dataset?.stage || 'etapa1';
+        const isStep2 = currentStage === 'etapa2';
+        const msg = isStep2
+            ? (payload.etapa2 || payload.etapa1 || 'Olá!')
+            : (payload.etapa1 || payload.copy || 'Olá, tudo bem?');
+
         const base = (payload.whatsapp || '').split('?')[0];
         const url = `${base}?text=${encodeURIComponent(msg)}`;
         window.open(url, '_blank');
 
-        try {
-            const res = await fetch(`/api/leads/${encodeURIComponent(placeId)}/contacted`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ channel: 'WhatsApp', message: msg, pitch_mode: 'etapa1' }),
-                keepalive: true
-            });
-            const data = await res.json();
-            if (res.ok && data.success) {
-                showAppToast(`WhatsApp aberto! ${payload.name} marcado como Contatado.`);
-                const items = document.querySelectorAll(`.lead-item[data-place-id="${placeId}"]`);
-                items.forEach(row => {
-                    if (crmView === 'inbox') {
-                        row.style.opacity = '0.35';
-                        row.style.pointerEvents = 'none';
-                    } else {
-                        row.dataset.status = 'Contatado';
-                    }
+        if (!isStep2) {
+            // Atualiza o lead para Contatado no backend, mas MANTÉM visível na tela e avança o botão para Etapa 2
+            try {
+                const res = await fetch(`/api/leads/${encodeURIComponent(placeId)}/contacted`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ channel: 'WhatsApp', message: msg, pitch_mode: 'etapa1' }),
+                    keepalive: true
                 });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showAppToast(`Etapa 1 aberta! Botão atualizado para enviar a Etapa 2 quando ${payload.name} responder.`);
+                }
+            } catch (e) {
+                console.warn('Erro ao atualizar status', e);
             }
-        } catch (e) {
-            console.warn('Erro ao atualizar status', e);
+
+            // Avança UI para Etapa 2 sem esconder o lead
+            quickBtns.forEach(b => {
+                b.dataset.stage = 'etapa2';
+                b.className = 'avara-shimmer-btn !bg-blue-600 !border-blue-400 hover:!bg-blue-500 !px-3 !py-1.5 !rounded-xl !text-xs !shadow-sm transition-all active:scale-[0.98]';
+                b.innerHTML = '<i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> <span>1-Clique (Etapa 2)</span>';
+            });
+            document.querySelectorAll(`[data-quick-msg="${placeId}"]`).forEach(el => {
+                el.textContent = payload.etapa2 || msg;
+                el.title = payload.etapa2 || msg;
+            });
+            document.querySelectorAll(`[data-quick-box="${placeId}"]`).forEach(box => {
+                box.className = 'mt-2 max-w-xs rounded-lg border border-blue-500/30 bg-blue-500/10 px-2.5 py-2 text-[11px] text-blue-100 flex items-start justify-between gap-2';
+            });
+            document.querySelectorAll(`.lead-item[data-place-id="${placeId}"] select`).forEach(sel => {
+                sel.value = 'Contatado';
+            });
+        } else {
+            showAppToast(`Etapa 2 aberta no WhatsApp para ${payload.name}!`);
+            quickBtns.forEach(b => {
+                b.innerHTML = '<i class="fa-solid fa-check text-xs mr-1.5"></i> <span>Etapa 2 Enviada (Reenviar)</span>';
+            });
         }
     }
 
