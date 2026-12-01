@@ -4549,6 +4549,50 @@ def baixar_backup_crm(filename):
         return "Backup não encontrado", 404
     return send_file(backup_path, as_attachment=True, download_name=safe_name)
 
+@app.route("/api/leads/bulk-niche-action", methods=["POST"])
+def bulk_niche_action():
+    payload = request.get_json(silent=True) or {}
+    niche = str(payload.get("niche") or "").strip()
+    action = str(payload.get("action") or "delete").strip().lower()
+    crm_view = str(payload.get("crm_view") or "inbox").strip().lower()
+    if not niche:
+        return jsonify({"success": False, "error": "Selecione um nicho para continuar."}), 400
+    if action not in {"delete", "discard"}:
+        return jsonify({"success": False, "error": "Ação inválida. Use delete ou discard."}), 400
+
+    if crm_view == "contacted":
+        status_clause = "status IN ('Contatado', 'Contato Feito', 'Conversando', 'Fechado', 'Não fechado')"
+    elif crm_view == "discarded":
+        status_clause = "status = 'Descartado'"
+    else:
+        status_clause = "status = 'Novo'"
+
+    target_norm = normalize(niche)
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(f"SELECT place_id, nicho FROM leads WHERE {status_clause}").fetchall()
+        place_ids = [row["place_id"] for row in rows if normalize(row["nicho"]) == target_norm]
+        if place_ids:
+            if action == "discard":
+                conn.executemany(
+                    "UPDATE leads SET status = 'Descartado' WHERE place_id = ?",
+                    [(pid,) for pid in place_ids],
+                )
+            else:
+                conn.executemany(
+                    "DELETE FROM leads WHERE place_id = ?",
+                    [(pid,) for pid in place_ids],
+                )
+            conn.commit()
+        return jsonify({"success": True, "affected": len(place_ids), "action": action, "niche": niche})
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"success": False, "error": f"Erro ao processar leads por nicho: {e}"}), 500
+    finally:
+        conn.close()
+
+
 @app.route("/api/descartar_com_site", methods=["POST"])
 def descartar_com_site():
     conn = sqlite3.connect(DB_NAME)

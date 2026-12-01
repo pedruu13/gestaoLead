@@ -230,6 +230,11 @@
                 <button id="btn_regen_copys" onclick="iniciarRegeneracaoCopys()" title="Regenerar todas as abordagens e variações para o modelo consultivo" class="gl-rich-btn gl-rich-btn--secondary text-blue-300 border-blue-500/30 text-xs">
                     <i class="fa-solid fa-arrows-rotate text-[#60A5FA]"></i> Regenerar Copys
                 </button>
+                {% if available_niches %}
+                <button type="button" onclick="abrirModalExcluirPorNicho()" class="gl-rich-btn gl-rich-btn--secondary text-rose-300 border-rose-500/30 text-xs">
+                    <i class="fa-solid fa-layer-group text-rose-400"></i> Excluir por Nicho
+                </button>
+                {% endif %}
                 <button onclick="limparCRM()" class="gl-rich-btn gl-rich-btn--danger text-xs">
                     <i class="fa-solid fa-trash-can"></i> Limpar
                 </button>
@@ -1363,6 +1368,58 @@
         }, 1500);
     }
 
+    // Modal: Excluir / Descartar Leads por Nicho
+    function abrirModalExcluirPorNicho() {
+        const modal = document.getElementById('modal-niche-bulk');
+        const select = document.getElementById('niche_bulk_select');
+        const activeFilterNiche = document.getElementById('filter_nicho')?.value || '';
+        if (activeFilterNiche && select) {
+            const match = [...select.options].find(opt => opt.value.toLowerCase() === activeFilterNiche.toLowerCase());
+            if (match) select.value = match.value;
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function fecharModalExcluirPorNicho() {
+        const modal = document.getElementById('modal-niche-bulk');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    async function confirmarExcluirPorNicho() {
+        const niche = document.getElementById('niche_bulk_select')?.value || '';
+        const action = document.getElementById('niche_bulk_action')?.value || 'delete';
+        if (!niche) {
+            return showAppToast('Selecione um nicho primeiro.', 'error');
+        }
+        const btn = document.getElementById('btn_confirm_niche_bulk');
+        GestaoLeadUI.setButtonLoading(btn, true, 'Processando...');
+        try {
+            const res = await fetch('/api/leads/bulk-niche-action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ niche, action, crm_view: '{{ crm_view }}' })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.error || 'Não foi possível processar a operação.');
+            }
+            fecharModalExcluirPorNicho();
+            if (data.affected === 0) {
+                showAppToast(`Nenhum lead encontrado no nicho "${niche}" nesta aba.`, 'error');
+            } else {
+                const verb = action === 'discard' ? 'movido(s) para Descartados' : 'excluído(s) definitivamente';
+                showAppToast(`${data.affected} lead(s) de "${niche}" ${verb}.`);
+                setTimeout(() => window.location.reload(), 700);
+            }
+        } catch (err) {
+            showAppToast(err.message || 'Erro ao excluir leads por nicho.', 'error');
+        } finally {
+            GestaoLeadUI.setButtonLoading(btn, false);
+        }
+    }
+
     // Suporte ao Atalho Global de Busca (Ctrl+K / Cmd+K)
     document.addEventListener('keydown', function(e) {
         if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
@@ -1376,4 +1433,45 @@
     });
 
 </script>
+
+<!-- Modal: Excluir / Descartar Leads por Nicho -->
+<div id="modal-niche-bulk" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="modal-niche-bulk-title">
+    <div class="w-full max-w-md rounded-2xl border border-[#2A2F38] bg-[#181B20] p-6 shadow-2xl space-y-5">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <h2 id="modal-niche-bulk-title" class="text-base font-black text-white">Excluir leads por nicho</h2>
+                <p class="mt-1 text-xs text-slate-400">Remove ou descarta todos os leads de um nicho específico nesta aba ({% if crm_view == 'inbox' %}A abordar{% elif crm_view == 'contacted' %}Contatados{% else %}Descartados{% endif %}).</p>
+            </div>
+            <button type="button" onclick="fecharModalExcluirPorNicho()" class="text-slate-400 hover:text-white p-1" aria-label="Fechar modal">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="space-y-3">
+            <div>
+                <label for="niche_bulk_select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Nicho alvo</label>
+                <select id="niche_bulk_select" class="gl-input text-xs font-semibold">
+                    {% for niche in available_niches %}
+                    <option value="{{ niche }}">{{ niche }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="niche_bulk_action" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Ação desejada</label>
+                <select id="niche_bulk_action" class="gl-input text-xs font-semibold">
+                    <option value="delete" selected>Excluir definitivamente da base</option>
+                    <option value="discard">Mover para Descartados (reversível)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#2A2F38]">
+            <button type="button" onclick="fecharModalExcluirPorNicho()" class="gl-rich-btn gl-rich-btn--secondary text-xs">Cancelar</button>
+            <button id="btn_confirm_niche_bulk" type="button" onclick="confirmarExcluirPorNicho()" class="gl-rich-btn gl-rich-btn--danger text-xs">
+                <i class="fa-solid fa-trash-can"></i> Confirmar exclusão
+            </button>
+        </div>
+    </div>
+</div>
 {% endblock %}
