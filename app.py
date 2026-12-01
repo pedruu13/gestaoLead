@@ -674,11 +674,16 @@ def load_leads(status_scope=None, limit=None, offset=0, filters=None):
     pagination = " LIMIT ? OFFSET ?" if limit else ""
     if limit:
         params.extend((int(limit), max(0, int(offset))))
+    order_by = (
+        "data_adicao DESC, rowid DESC, COALESCE(potencial, 0) DESC, nome COLLATE NOCASE ASC"
+        if status_scope == "contacted"
+        else "COALESCE(potencial, 0) DESC, data_adicao DESC, nome COLLATE NOCASE ASC"
+    )
     c.execute(f"""SELECT leads.*,
                  (SELECT id FROM preview_versions WHERE preview_versions.place_id = leads.place_id ORDER BY version DESC LIMIT 1) AS latest_preview_id,
                  (SELECT message_text FROM preview_versions WHERE preview_versions.place_id = leads.place_id ORDER BY version DESC LIMIT 1) AS latest_preview_message
                  FROM leads{where}
-                 ORDER BY COALESCE(potencial, 0) DESC, data_adicao DESC, nome COLLATE NOCASE ASC{pagination}""", params)
+                 ORDER BY {order_by}{pagination}""", params)
     rows = c.fetchall()
     conn.close()
     leads = [dict(ix) for ix in rows]

@@ -284,7 +284,7 @@
                 <span class="col-span-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-center text-xs font-black text-rose-300"><i class="fa-solid fa-ban mr-1.5"></i>Não contatar</span>
                 {% elif lead.whatsapp_link %}
                 <div class="col-span-2 grid grid-cols-2 gap-2">
-                    <button type="button" data-quick-btn="{{ lead.place_id }}" data-stage="etapa1" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 text-white font-black"><i class="fa-brands fa-whatsapp text-sm mr-1.5"></i><span>1-Clique (Etapa 1)</span></button>
+                    <button type="button" data-quick-btn="{{ lead.place_id }}" data-stage="{{ 'etapa2' if crm_view == 'contacted' else 'etapa1' }}" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" class="avara-shimmer-btn {{ '!bg-blue-600 !border-blue-400 hover:!bg-blue-500' if crm_view == 'contacted' else '!bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500' }} text-white font-black"><i class="fa-brands fa-whatsapp text-sm mr-1.5"></i><span>{{ '1-Clique (Etapa 2)' if crm_view == 'contacted' else '1-Clique (Etapa 1)' }}</span></button>
                     <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--secondary"><i class="fa-solid fa-paper-plane text-[#60A5FA]"></i><span>Terminal</span></button>
                 </div>
                 {% elif lead.email %}
@@ -369,8 +369,8 @@
                             <span class="flex w-max items-center rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-black text-rose-300"><i class="fa-solid fa-ban mr-1.5"></i> Não contatar</span>
                             {% elif lead.whatsapp_link %}
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <button type="button" data-quick-btn="{{ lead.place_id }}" data-stage="etapa1" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" title="Disparo 1-Clique: Envia Etapa 1 no WhatsApp e libera Etapa 2 aqui mesmo" class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 !px-3 !py-1.5 !rounded-xl !text-xs !shadow-sm transition-all active:scale-[0.98]">
-                                    <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> <span>1-Clique (Etapa 1)</span>
+                                <button type="button" data-quick-btn="{{ lead.place_id }}" data-stage="{{ 'etapa2' if crm_view == 'contacted' else 'etapa1' }}" onclick="dispararWhatsAppRapido(event, '{{ lead.place_id }}')" title="Disparo 1-Clique no WhatsApp" class="avara-shimmer-btn {{ '!bg-blue-600 !border-blue-400 hover:!bg-blue-500' if crm_view == 'contacted' else '!bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500' }} !px-3 !py-1.5 !rounded-xl !text-xs !shadow-sm transition-all active:scale-[0.98]">
+                                    <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i> <span>{{ '1-Clique (Etapa 2)' if crm_view == 'contacted' else '1-Clique (Etapa 1)' }}</span>
                                 </button>
                                 <button type="button" onclick="abrirCentralContato(this)" data-place-id="{{ lead.place_id }}" class="gl-rich-btn gl-rich-btn--secondary text-xs">
                                     <i class="fa-solid fa-paper-plane text-xs text-[#60A5FA]"></i> Terminal
@@ -384,8 +384,9 @@
                             <span class="text-slate-500 text-xs italic">Sem contato direto</span>
                             {% endif %}
                             {% if lead.whatsapp_link and contact_payloads.get(lead.place_id) %}
-                            <div data-quick-box="{{ lead.place_id }}" class="mt-2 max-w-xs rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-2 text-[11px] text-slate-300 flex items-start justify-between gap-2">
-                                <span data-quick-msg="{{ lead.place_id }}" class="line-clamp-2 leading-snug" title="{{ contact_payloads[lead.place_id].etapa1 }}">{{ contact_payloads[lead.place_id].etapa1 }}</span>
+                            {% set quick_preview_text = contact_payloads[lead.place_id].etapa2 if crm_view == 'contacted' else contact_payloads[lead.place_id].etapa1 %}
+                            <div data-quick-box="{{ lead.place_id }}" class="mt-2 max-w-xs rounded-lg border {{ 'border-blue-500/30 bg-blue-500/10 text-blue-100' if crm_view == 'contacted' else 'border-emerald-500/20 bg-emerald-500/5 text-slate-300' }} px-2.5 py-2 text-[11px] flex items-start justify-between gap-2">
+                                <span data-quick-msg="{{ lead.place_id }}" class="line-clamp-2 leading-snug" title="{{ quick_preview_text }}">{{ quick_preview_text }}</span>
                                 <button type="button" onclick="copiarMensagemRapida('{{ lead.place_id }}', this)" class="shrink-0 rounded-md border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2 py-1 text-[10px] font-bold text-slate-300" title="Copiar mensagem">
                                     <i class="fa-regular fa-copy"></i>
                                 </button>
