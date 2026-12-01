@@ -233,19 +233,24 @@
 
                 <!-- Painel Dinâmico: Selecionar Cidades -->
                 <div id="loc_panel_cities" class="hidden rounded-2xl border border-[#2A2F38] bg-[#13161B] p-4 space-y-3">
-                    <label class="block text-[11px] font-bold text-slate-300">
-                        Pesquisar municípios pelo nome:
-                        <div class="relative mt-1.5">
-                            <input id="city_autocomplete_input" data-clearable type="text" autocomplete="off" placeholder="Digite o nome da cidade (ex.: Campinas, Maringá, Sorocaba)..." class="w-full rounded-xl border border-[#2A2F38] bg-[#181B20] px-4 py-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-blue-400" aria-label="Buscar município">
+                    <label for="city_autocomplete_input" class="block text-[11px] font-bold text-slate-300">
+                        Pesquisar ou digitar cidades e bairros (ex.: Moema SP, Campinas):
+                    </label>
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <input id="city_autocomplete_input" data-clearable type="text" autocomplete="off" placeholder="Digite cidade ou bairro (ex.: Moema SP, Campinas, Pinheiros)..." class="w-full rounded-xl border border-[#2A2F38] bg-[#181B20] px-4 py-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-blue-400" aria-label="Buscar município ou bairro">
                             <div id="city_autocomplete_results" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-60 overflow-y-auto rounded-xl border border-[#2A2F38] bg-[#181B20] p-1 shadow-2xl"></div>
                         </div>
-                    </label>
+                        <button type="button" onclick="addCustomCityFromInput()" class="rounded-xl bg-[#20242B] hover:bg-[#2A2F38] border border-[#2A2F38] text-white text-xs font-bold px-4 py-2.5 transition-colors shrink-0">
+                            Adicionar
+                        </button>
+                    </div>
                     <div class="flex items-center justify-between pt-1">
-                        <span class="text-[10px] text-slate-500">Cidades selecionadas:</span>
-                        <span id="selected_cities_count" class="text-[10px] text-blue-400 font-bold">0 cidades</span>
+                        <span class="text-[10px] text-slate-500">Cidades ou bairros selecionados:</span>
+                        <span id="selected_cities_count" class="text-[10px] text-blue-400 font-bold">0 localidades</span>
                     </div>
                     <div id="selected_cities_chips" class="flex flex-wrap gap-2 min-h-10">
-                        <span class="text-xs text-slate-500 italic">Nenhum município adicionado ainda.</span>
+                        <span class="text-xs text-slate-500 italic">Nenhuma localidade adicionada ainda.</span>
                     </div>
                 </div>
 
@@ -401,8 +406,8 @@
                                 Score Mínimo de Qualificação
                             </label>
                             <div class="flex items-center gap-2">
-                                <input id="adv_min_score" type="number" min="30" max="95" value="70" class="w-24 rounded-xl border border-[#2A2F38] bg-[#181B20] px-3 py-2 text-xs font-black text-blue-400 text-center outline-none focus:border-blue-400">
-                                <span class="text-xs text-slate-400">/ 100 (Padrão: 70)</span>
+                                <input id="adv_min_score" type="number" min="30" max="95" value="45" class="w-24 rounded-xl border border-[#2A2F38] bg-[#181B20] px-3 py-2 text-xs font-black text-blue-400 text-center outline-none focus:border-blue-400">
+                                <span class="text-xs text-slate-400">/ 100 (Padrão: 45)</span>
                             </div>
                         </div>
 
@@ -412,8 +417,8 @@
                                 Presença Digital (Site)
                             </label>
                             <select id="adv_site_filter" class="w-full rounded-xl border border-[#2A2F38] bg-[#181B20] px-3 py-2 text-xs text-white font-bold outline-none focus:border-blue-400">
-                                <option value="only_without_site" selected>Somente empresas sem site (recomendado)</option>
-                                <option value="without_and_weak">Sem site + sites fracos / precisando de melhora</option>
+                                <option value="only_without_site">Somente empresas sem site próprio</option>
+                                <option value="without_and_weak" selected>Sem site + sites fracos / com oportunidade (recomendado)</option>
                                 <option value="all">Todas as empresas</option>
                             </select>
                         </div>
@@ -882,10 +887,41 @@
         if (event.target.closest('#retry_states')) loadStates();
     });
 
-    // Autocomplete de Cidades IBGE
+    // Autocomplete de Cidades IBGE + Localidades Personalizadas (bairros/regiões)
     let citySearchTimer = null;
+    let customCityCounter = -1;
     const cityInput = document.getElementById('city_autocomplete_input');
     const cityResults = document.getElementById('city_autocomplete_results');
+
+    function addCustomCityFromInput() {
+        const raw = cityInput.value.trim();
+        if (raw.length < 2) {
+            return showAppToast('Digite o nome da cidade ou bairro (ex.: Moema, SP).', 'error');
+        }
+        selectCustomCity(raw);
+    }
+
+    function selectCustomCity(rawName) {
+        const clean = String(rawName || '').trim();
+        if (!clean) return;
+        const alreadyExists = [...campaignState.selectedCities.values()].some(
+            c => c.name.toLowerCase() === clean.toLowerCase()
+        );
+        if (!alreadyExists) {
+            const id = customCityCounter--;
+            campaignState.selectedCities.set(id, { id, name: clean, uf: 'Livre', isCustom: true });
+        }
+        cityInput.value = '';
+        cityResults.classList.add('hidden');
+        renderCitiesChips();
+    }
+
+    cityInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addCustomCityFromInput();
+        }
+    });
 
     cityInput.addEventListener('input', () => {
         clearTimeout(citySearchTimer);
@@ -898,26 +934,43 @@
             try {
                 const res = await fetch(`/api/smart-campaigns/geo/search?q=${encodeURIComponent(query)}&limit=15`);
                 const data = await res.json();
-                if (!data.success || !data.municipalities?.length) {
-                    cityResults.innerHTML = '<p class="p-3 text-xs text-slate-500">Nenhum município encontrado.</p>';
-                } else {
-                    citySearchResults.clear();
+                citySearchResults.clear();
+                let html = '';
+                if (data.success && data.municipalities?.length) {
                     data.municipalities.forEach(item => citySearchResults.set(String(item.id), item));
-                    cityResults.innerHTML = data.municipalities.map(m => `
+                    html += data.municipalities.map(m => `
                         <button type="button" data-city-result data-city-id="${m.id}" class="w-full min-h-11 text-left px-3 py-2 text-xs text-slate-300 hover:bg-cyan-500/10 hover:text-white rounded-lg block">
                             <strong class="text-white">${escapeHtml(m.name)}</strong> - <span class="text-[#60A5FA] font-bold">${m.uf}</span>
                             <span class="text-slate-500 ml-2 text-[10px]">Pop.: ${(m.population || 0).toLocaleString('pt-BR')}</span>
                         </button>
                     `).join('');
                 }
+                html += `
+                    <button type="button" data-custom-city="${escapeHtml(query)}" class="w-full min-h-11 text-left px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/15 hover:text-white rounded-lg block border-t border-[#2A2F38] mt-1">
+                        <i class="fa-solid fa-plus mr-1.5 text-emerald-400"></i>
+                        Usar <strong>"${escapeHtml(query)}"</strong> <span class="text-slate-400 text-[10px] ml-1">(bairro ou localidade livre)</span>
+                    </button>
+                `;
+                cityResults.innerHTML = html;
                 cityResults.classList.remove('hidden');
             } catch (e) {
-                cityResults.classList.add('hidden');
+                cityResults.innerHTML = `
+                    <button type="button" data-custom-city="${escapeHtml(query)}" class="w-full min-h-11 text-left px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/15 hover:text-white rounded-lg block">
+                        <i class="fa-solid fa-plus mr-1.5 text-emerald-400"></i>
+                        Usar <strong>"${escapeHtml(query)}"</strong> <span class="text-slate-400 text-[10px] ml-1">(bairro ou localidade livre)</span>
+                    </button>
+                `;
+                cityResults.classList.remove('hidden');
             }
         }, 220);
     });
 
     cityResults.addEventListener('click', event => {
+        const customBtn = event.target.closest('[data-custom-city]');
+        if (customBtn) {
+            selectCustomCity(customBtn.dataset.customCity);
+            return;
+        }
         const button = event.target.closest('[data-city-result]');
         const city = button ? citySearchResults.get(button.dataset.cityId) : null;
         if (city) selectCity(city);
@@ -938,17 +991,17 @@
     function renderCitiesChips() {
         const wrap = document.getElementById('selected_cities_chips');
         if (!campaignState.selectedCities.size) {
-            wrap.innerHTML = '<span class="text-xs text-slate-600 italic">Nenhum município adicionado ainda.</span>';
+            wrap.innerHTML = '<span class="text-xs text-slate-600 italic">Nenhuma localidade adicionada ainda.</span>';
         } else {
             wrap.innerHTML = [...campaignState.selectedCities.values()].map(c => `
                 <span class="selected-tag">
-                    ${escapeHtml(c.name)} - ${escapeHtml(c.uf)}
+                    ${escapeHtml(c.name)}${c.isCustom ? '' : ' - ' + escapeHtml(c.uf)}
                     <button type="button" data-remove-city="${c.id}" aria-label="Remover ${escapeHtml(c.name)}">&times;</button>
                 </span>
             `).join('');
         }
-        document.getElementById('selected_cities_count').textContent = `${campaignState.selectedCities.size} cidades`;
-        document.getElementById('loc_summary_badge').textContent = `${campaignState.selectedCities.size} cidades`;
+        document.getElementById('selected_cities_count').textContent = `${campaignState.selectedCities.size} localidades`;
+        document.getElementById('loc_summary_badge').textContent = `${campaignState.selectedCities.size} localidades`;
     }
 
     document.getElementById('selected_cities_chips').addEventListener('click', event => {
@@ -1084,15 +1137,17 @@
             return showAppToast('Adicione pelo menos um nicho para a campanha.', 'error');
         }
 
+        const selectedCityItems = [...campaignState.selectedCities.values()];
         const payload = {
             location_mode: campaignState.locMode,
             states: [...campaignState.selectedStates],
-            municipality_ids: [...campaignState.selectedCities.keys()],
+            municipality_ids: selectedCityItems.filter(c => !c.isCustom && c.id > 0).map(c => c.id),
+            custom_locations: selectedCityItems.filter(c => c.isCustom || c.id < 0).map(c => c.name),
             niche_mode: campaignState.nicheMode,
             niches: [...campaignState.selectedNiches],
             target_qualified_leads: campaignState.goalValue,
             name: document.getElementById('adv_campaign_name').value.trim(),
-            min_qualification_score: Number(document.getElementById('adv_min_score').value || 70),
+            min_qualification_score: Number(document.getElementById('adv_min_score').value || 45),
             batch_size: Number(document.getElementById('adv_batch_size').value || 10),
             concurrency: Number(document.getElementById('adv_concurrency').value || 2),
             filters: {

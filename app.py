@@ -3686,14 +3686,21 @@ def _process_geographic_location(campaign, location, config, worker_id):
     if _geographic_campaign_status(campaign_id) == "cancelled":
         complete_location(DB_NAME, location["id"], error="Campanha cancelada antes do processamento.")
         return
-    label = f"{location['municipality_name']} - {location['uf']}"
+    uf = str(location.get("uf") or "").strip()
+    m_name = str(location.get("municipality_name") or "").strip()
+    if int(location.get("municipality_id") or 0) < 0 or not uf or uf.upper() == "BR":
+        label = m_name
+    elif uf.upper() in m_name.upper().split():
+        label = m_name
+    else:
+        label = f"{m_name} - {uf}"
     filters = dict(campaign.get("filters") or {})
     data = normalizar_modo_filtro_site({
         **filters, "mercado": "br", "nichos": ", ".join(campaign["niches"]), "bairros": label,
         "nichos_lista": campaign["niches"], "bairros_lista": [label],
         "campaign_name": f"{campaign['name']} · {label}", "geo_campaign_id": campaign_id,
         "municipality_id": location["municipality_id"],
-        "min_potencial": campaign.get("min_qualification_score", 70),
+        "min_potencial": campaign.get("min_qualification_score", 45),
         "max_leads": min(100, max(5, int(campaign.get("target_qualified_leads") or 100))),
         "qualified_only": True,
     })

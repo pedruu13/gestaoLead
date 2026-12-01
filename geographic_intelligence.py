@@ -108,11 +108,27 @@ def municipality_label(item):
     return f"{item['name']} - {item['uf']}"
 
 
+VALID_UFS = {
+    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
+    "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+}
+
+
+def _split_query_and_uf(query):
+    cleaned = re.sub(r"[,;/\-]+", " ", str(query or "").strip())
+    parts = [p for p in cleaned.split() if p]
+    if len(parts) >= 2 and parts[-1].upper() in VALID_UFS:
+        return " ".join(parts[:-1]), parts[-1].upper()
+    return str(query or "").strip(), ""
+
+
 def search_municipalities(catalog, query="", uf="", region="", limit=50):
-    term = normalize(query)
+    parsed_query, uf_hint = _split_query_and_uf(query)
+    target_uf = (uf or uf_hint).upper()
+    term = normalize(parsed_query if uf_hint and not uf else query)
     output = []
     for item in catalog.get("municipalities", []):
-        if uf and item["uf"] != uf.upper():
+        if target_uf and item["uf"] != target_uf:
             continue
         if region and normalize(item["region"]) != normalize(region):
             continue

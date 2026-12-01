@@ -8,7 +8,12 @@ from contact_quality import assess_phone, normalize_email, website_domain, valid
 from target_intelligence import normalize
 
 
-SOCIAL_OR_DIRECTORY = ("instagram.com", "facebook.com", "linkedin.com", "linktr.ee", "wa.me", "yelp.", "tripadvisor.")
+SOCIAL_OR_DIRECTORY = (
+    "instagram.com", "instagr.am", "facebook.com", "fb.me", "linkedin.com",
+    "linktr.ee", "linktree", "wa.me", "api.whatsapp.com", "yelp.", "tripadvisor.",
+    "avec.app", "bio.site", "beacons.ai", "campsite.bio", "taplink.cc",
+    "heylink.me", "app.linkr.bio", "wixsite.com",
+)
 
 
 def _safe_public_url(url):

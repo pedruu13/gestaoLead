@@ -100,6 +100,27 @@ class TestSmartCampaigns(unittest.TestCase):
                 "niche_mode": "auto",
             })
 
+    def test_create_smart_campaign_custom_locations_moema_sp(self):
+        import geographic_intelligence
+        catalog = geographic_intelligence.load_catalog()
+        found = geographic_intelligence.search_municipalities(catalog, query="campinas sp", limit=5)
+        self.assertTrue(any(item["name"] == "Campinas" and item["uf"] == "SP" for item in found))
+
+        campaign = create_smart_campaign(self.db_name, {
+            "location_mode": "cities",
+            "municipality_ids": [],
+            "custom_locations": ["Moema, SP"],
+            "niche_mode": "manual",
+            "niches": ["Clínica de Estética"],
+        })
+        self.assertEqual(campaign["total_municipalities"], 1)
+        self.assertEqual(campaign["min_qualification_score"], 45)
+        import geographic_campaigns
+        detail = geographic_campaigns.campaign_detail(self.db_name, campaign["campaign_id"])
+        self.assertEqual(detail["locations"][0]["municipality_name"], "Moema - SP")
+        self.assertEqual(detail["locations"][0]["uf"], "SP")
+        self.assertLess(detail["locations"][0]["municipality_id"], 0)
+
     def test_create_smart_campaign_validation_niches(self):
         with self.assertRaises(ValueError):
             create_smart_campaign(self.db_name, {

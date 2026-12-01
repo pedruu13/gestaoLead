@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import uuid
+import zlib
 from datetime import datetime
 
 import geographic_campaigns
@@ -304,10 +305,36 @@ def create_smart_campaign(db_name, payload):
             raise ValueError("Selecione pelo menos um estado para a campanha.")
         locations = geographic_intelligence.select_municipalities(catalog, mode="state", state_codes=state_codes)
     elif location_mode == "cities":
-        municipality_ids = payload.get("municipality_ids") or []
-        if not municipality_ids:
-            raise ValueError("Selecione pelo menos um município para a campanha.")
-        locations = geographic_intelligence.select_municipalities(catalog, mode="custom", municipality_ids=municipality_ids)
+        municipality_ids = [mid for mid in (payload.get("municipality_ids") or []) if int(mid) > 0]
+        custom_locations_raw = payload.get("custom_locations") or []
+        if isinstance(custom_locations_raw, str):
+            custom_locations_raw = [item.strip() for item in custom_locations_raw.split(";") if item.strip()]
+        if not municipality_ids and not custom_locations_raw:
+            raise ValueError("Selecione ou digite pelo menos uma cidade ou bairro para a campanha.")
+        if municipality_ids:
+            locations = geographic_intelligence.select_municipalities(catalog, mode="custom", municipality_ids=municipality_ids)
+        seen_ids = {loc["id"] for loc in locations}
+        for raw_loc in custom_locations_raw:
+            if isinstance(raw_loc, dict):
+                raw_name = str(raw_loc.get("name") or "").strip()
+                raw_uf = str(raw_loc.get("uf") or "").strip().upper()
+            else:
+                raw_name = str(raw_loc or "").strip()
+                raw_uf = ""
+            if not raw_name:
+                continue
+            parsed_name, uf_hint = geographic_intelligence._split_query_and_uf(raw_name)
+            final_uf = raw_uf or uf_hint or "BR"
+            display_name = raw_name if (not uf_hint or final_uf == "BR") else f"{parsed_name} - {final_uf}"
+            custom_id = -(zlib.crc32(geographic_intelligence.normalize(display_name).encode("utf-8")) % 1_000_000_000 + 1)
+            if custom_id not in seen_ids:
+                seen_ids.add(custom_id)
+                locations.append({
+                    "id": custom_id,
+                    "name": display_name,
+                    "uf": final_uf,
+                    "reason": "localidade personalizada",
+                })
     elif location_mode == "brazil":
         locations = geographic_intelligence.select_municipalities(catalog, mode="brazil")
 
@@ -340,11 +367,11 @@ def create_smart_campaign(db_name, payload):
         target_leads = 100
     target_leads = max(5, min(target_leads, 2000))
 
-    # Score mínimo de qualificação (padrão 70/100)
+    # Score mínimo de qualificação (padrão 45/100)
     try:
-        min_score = int(payload.get("min_qualification_score", 70))
+        min_score = int(payload.get("min_qualification_score", 45))
     except (TypeError, ValueError):
-        min_score = 70
+        min_score = 45
     min_score = max(30, min(min_score, 95))
 
     # Filtros avançados e defaults seguros
