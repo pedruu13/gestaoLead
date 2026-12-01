@@ -108,10 +108,148 @@ def municipality_label(item):
     return f"{item['name']} - {item['uf']}"
 
 
+import zlib
+
 VALID_UFS = {
     "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
     "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
 }
+
+BRAZIL_NEIGHBORHOODS = (
+    # São Paulo - SP e Grande SP
+    ("Moema", "São Paulo", "SP", "Sudeste"),
+    ("Pinheiros", "São Paulo", "SP", "Sudeste"),
+    ("Itaim Bibi", "São Paulo", "SP", "Sudeste"),
+    ("Vila Olímpia", "São Paulo", "SP", "Sudeste"),
+    ("Jardins", "São Paulo", "SP", "Sudeste"),
+    ("Jardim Paulista", "São Paulo", "SP", "Sudeste"),
+    ("Vila Mariana", "São Paulo", "SP", "Sudeste"),
+    ("Brooklin", "São Paulo", "SP", "Sudeste"),
+    ("Campo Belo", "São Paulo", "SP", "Sudeste"),
+    ("Perdizes", "São Paulo", "SP", "Sudeste"),
+    ("Higienópolis", "São Paulo", "SP", "Sudeste"),
+    ("Tatuapé", "São Paulo", "SP", "Sudeste"),
+    ("Mooca", "São Paulo", "SP", "Sudeste"),
+    ("Santana", "São Paulo", "SP", "Sudeste"),
+    ("Bela Vista", "São Paulo", "SP", "Sudeste"),
+    ("Consolação", "São Paulo", "SP", "Sudeste"),
+    ("Morumbi", "São Paulo", "SP", "Sudeste"),
+    ("Santo Amaro", "São Paulo", "SP", "Sudeste"),
+    ("Saúde", "São Paulo", "SP", "Sudeste"),
+    ("Vila Madalena", "São Paulo", "SP", "Sudeste"),
+    ("Anália Franco", "São Paulo", "SP", "Sudeste"),
+    ("Paraíso", "São Paulo", "SP", "Sudeste"),
+    ("Aclimação", "São Paulo", "SP", "Sudeste"),
+    ("Ipiranga", "São Paulo", "SP", "Sudeste"),
+    ("Lapa", "São Paulo", "SP", "Sudeste"),
+    ("Pompeia", "São Paulo", "SP", "Sudeste"),
+    ("Barra Funda", "São Paulo", "SP", "Sudeste"),
+    ("Liberdade", "São Paulo", "SP", "Sudeste"),
+    ("Chácara Klabin", "São Paulo", "SP", "Sudeste"),
+    ("Jabaquara", "São Paulo", "SP", "Sudeste"),
+    ("Tucuruvi", "São Paulo", "SP", "Sudeste"),
+    ("Penha", "São Paulo", "SP", "Sudeste"),
+    ("Alphaville", "Barueri", "SP", "Sudeste"),
+    ("Tamboré", "Barueri", "SP", "Sudeste"),
+    ("Granja Viana", "Cotia", "SP", "Sudeste"),
+    # Campinas - SP
+    ("Cambuí", "Campinas", "SP", "Sudeste"),
+    ("Taquaral", "Campinas", "SP", "Sudeste"),
+    ("Barão Geraldo", "Campinas", "SP", "Sudeste"),
+    ("Nova Campinas", "Campinas", "SP", "Sudeste"),
+    # Rio de Janeiro - RJ
+    ("Copacabana", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Ipanema", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Leblon", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Barra da Tijuca", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Recreio dos Bandeirantes", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Botafogo", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Flamengo", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Tijuca", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Jacarepaguá", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Méier", "Rio de Janeiro", "RJ", "Sudeste"),
+    ("Icaraí", "Niterói", "RJ", "Sudeste"),
+    # Belo Horizonte - MG
+    ("Savassi", "Belo Horizonte", "MG", "Sudeste"),
+    ("Lourdes", "Belo Horizonte", "MG", "Sudeste"),
+    ("Funcionários", "Belo Horizonte", "MG", "Sudeste"),
+    ("Pampulha", "Belo Horizonte", "MG", "Sudeste"),
+    ("Buritis", "Belo Horizonte", "MG", "Sudeste"),
+    ("Belvedere", "Belo Horizonte", "MG", "Sudeste"),
+    ("Sion", "Belo Horizonte", "MG", "Sudeste"),
+    ("Serra", "Belo Horizonte", "MG", "Sudeste"),
+    ("Barreiro", "Belo Horizonte", "MG", "Sudeste"),
+    # Curitiba - PR
+    ("Batel", "Curitiba", "PR", "Sul"),
+    ("Água Verde", "Curitiba", "PR", "Sul"),
+    ("Bigorrilho", "Curitiba", "PR", "Sul"),
+    ("Cabral", "Curitiba", "PR", "Sul"),
+    ("Juvevê", "Curitiba", "PR", "Sul"),
+    ("Santa Felicidade", "Curitiba", "PR", "Sul"),
+    ("Ecoville", "Curitiba", "PR", "Sul"),
+    # Porto Alegre - RS
+    ("Moinhos de Vento", "Porto Alegre", "RS", "Sul"),
+    ("Bom Fim", "Porto Alegre", "RS", "Sul"),
+    ("Menino Deus", "Porto Alegre", "RS", "Sul"),
+    ("Petrópolis", "Porto Alegre", "RS", "Sul"),
+    # Florianópolis - SC
+    ("Lagoa da Conceição", "Florianópolis", "SC", "Sul"),
+    ("Trindade", "Florianópolis", "SC", "Sul"),
+    ("Jurerê Internacional", "Florianópolis", "SC", "Sul"),
+    ("Kobrasol", "São José", "SC", "Sul"),
+    # Brasília - DF
+    ("Asa Sul", "Brasília", "DF", "Centro-Oeste"),
+    ("Asa Norte", "Brasília", "DF", "Centro-Oeste"),
+    ("Lago Sul", "Brasília", "DF", "Centro-Oeste"),
+    ("Águas Claras", "Brasília", "DF", "Centro-Oeste"),
+    ("Sudoeste", "Brasília", "DF", "Centro-Oeste"),
+    ("Taguatinga", "Brasília", "DF", "Centro-Oeste"),
+    # Goiânia - GO
+    ("Setor Bueno", "Goiânia", "GO", "Centro-Oeste"),
+    ("Setor Marista", "Goiânia", "GO", "Centro-Oeste"),
+    ("Setor Oeste", "Goiânia", "GO", "Centro-Oeste"),
+    ("Jardim Goiás", "Goiânia", "GO", "Centro-Oeste"),
+    # Salvador - BA
+    ("Pituba", "Salvador", "BA", "Nordeste"),
+    ("Itaigara", "Salvador", "BA", "Nordeste"),
+    ("Caminho das Árvores", "Salvador", "BA", "Nordeste"),
+    ("Rio Vermelho", "Salvador", "BA", "Nordeste"),
+    ("Barra", "Salvador", "BA", "Nordeste"),
+    # Fortaleza - CE
+    ("Aldeota", "Fortaleza", "CE", "Nordeste"),
+    ("Meireles", "Fortaleza", "CE", "Nordeste"),
+    ("Cocó", "Fortaleza", "CE", "Nordeste"),
+    # Recife - PE
+    ("Boa Viagem", "Recife", "PE", "Nordeste"),
+    ("Espinheiro", "Recife", "PE", "Nordeste"),
+    ("Casa Forte", "Recife", "PE", "Nordeste"),
+    # Vitória - ES
+    ("Praia do Canto", "Vitória", "ES", "Sudeste"),
+    ("Jardim da Penha", "Vitória", "ES", "Sudeste"),
+    ("Jardim Camburi", "Vitória", "ES", "Sudeste"),
+    # Manaus - AM / Belém - PA
+    ("Adrianópolis", "Manaus", "AM", "Norte"),
+    ("Ponta Negra", "Manaus", "AM", "Norte"),
+    ("Umarizal", "Belém", "PA", "Norte"),
+    ("Nazaré", "Belém", "PA", "Norte"),
+)
+
+
+def _neighborhood_items():
+    items = []
+    for neighborhood, city, uf, region in BRAZIL_NEIGHBORHOODS:
+        label = f"{neighborhood}, {city}"
+        custom_id = -(zlib.crc32(normalize(f"{label} - {uf}").encode("utf-8")) % 1_000_000_000 + 1)
+        items.append({
+            "id": custom_id,
+            "name": label,
+            "uf": uf,
+            "region": region,
+            "population": 0,
+            "is_neighborhood": True,
+            "parent_city": city,
+        })
+    return items
 
 
 def _split_query_and_uf(query):
@@ -126,7 +264,21 @@ def search_municipalities(catalog, query="", uf="", region="", limit=50):
     parsed_query, uf_hint = _split_query_and_uf(query)
     target_uf = (uf or uf_hint).upper()
     term = normalize(parsed_query if uf_hint and not uf else query)
+    max_limit = max(1, min(int(limit), 1000))
     output = []
+
+    # Incluir bairros/regiões conhecidas primeiro quando houver termo de busca
+    if term:
+        for item in _neighborhood_items():
+            if target_uf and item["uf"] != target_uf:
+                continue
+            if region and normalize(item["region"]) != normalize(region):
+                continue
+            if term in normalize(item["name"]) or term in normalize(municipality_label(item)):
+                output.append(item)
+                if len(output) >= max_limit:
+                    return output
+
     for item in catalog.get("municipalities", []):
         if target_uf and item["uf"] != target_uf:
             continue
@@ -135,7 +287,7 @@ def search_municipalities(catalog, query="", uf="", region="", limit=50):
         if term and term not in normalize(item["name"]) and term not in normalize(municipality_label(item)):
             continue
         output.append(item)
-        if len(output) >= max(1, min(int(limit), 1000)):
+        if len(output) >= max_limit:
             break
     return output
 

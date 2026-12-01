@@ -325,7 +325,12 @@ def create_smart_campaign(db_name, payload):
                 continue
             parsed_name, uf_hint = geographic_intelligence._split_query_and_uf(raw_name)
             final_uf = raw_uf or uf_hint or "BR"
-            display_name = raw_name if (not uf_hint or final_uf == "BR") else f"{parsed_name} - {final_uf}"
+            if raw_uf:
+                display_name = raw_name
+            elif uf_hint and final_uf != "BR":
+                display_name = f"{parsed_name} - {final_uf}"
+            else:
+                display_name = raw_name
             custom_id = -(zlib.crc32(geographic_intelligence.normalize(display_name).encode("utf-8")) % 1_000_000_000 + 1)
             if custom_id not in seen_ids:
                 seen_ids.add(custom_id)

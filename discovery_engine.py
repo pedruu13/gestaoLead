@@ -191,6 +191,9 @@ class DiscoveryEngine:
         finally:
             connection.close()
 
+    def get_job(self, job_id):
+        return self._load_job(job_id)
+
     def _load_job(self, job_id):
         connection = self._connect()
         try:

@@ -383,6 +383,14 @@
                             {% else %}
                             <span class="text-slate-500 text-xs italic">Sem contato direto</span>
                             {% endif %}
+                            {% if lead.whatsapp_link and contact_payloads.get(lead.place_id) %}
+                            <div class="mt-2 max-w-xs rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-2 text-[11px] text-slate-300 flex items-start justify-between gap-2">
+                                <span class="line-clamp-2 leading-snug" title="{{ contact_payloads[lead.place_id].etapa1 }}">{{ contact_payloads[lead.place_id].etapa1 }}</span>
+                                <button type="button" onclick="copiarMensagemRapida('{{ lead.place_id }}', this)" class="shrink-0 rounded-md border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2 py-1 text-[10px] font-bold text-slate-300" title="Copiar mensagem Etapa 1">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                            {% endif %}
                             <div class="mt-2 flex items-center gap-1.5">
                                 <a href="{{ url_for('lead_detail', place_id=lead.place_id) }}" class="inline-flex items-center rounded-lg border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2.5 py-1 text-[11px] font-bold text-slate-300 transition-colors">
                                     <i class="fa-solid fa-chart-simple mr-1 text-[#60A5FA]"></i> Inteligência
@@ -883,6 +891,23 @@
         const scope = window.innerWidth < 768 ? '#mobile-lead-list' : 'table';
         const items = [...document.querySelectorAll(`${scope} .lead-item[data-place-id]`)];
         return items.filter(el => el.style.display !== 'none').map(el => el.getAttribute('data-place-id')).filter(Boolean);
+    }
+
+    async function copiarMensagemRapida(placeId, btn) {
+        const payload = contactPayloads[placeId];
+        const text = payload?.etapa1 || payload?.copy || '';
+        if (!text) return showAppToast('Nenhuma mensagem pronta para este lead.', 'error');
+        try {
+            await navigator.clipboard.writeText(text);
+            if (btn) {
+                const orig = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i>';
+                setTimeout(() => { btn.innerHTML = orig; }, 1200);
+            }
+            showAppToast('Mensagem Etapa 1 copiada!');
+        } catch (e) {
+            showAppToast('Não foi possível copiar.', 'error');
+        }
     }
 
     async function dispararWhatsAppRapido(event, placeId) {

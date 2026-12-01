@@ -74,10 +74,6 @@
 
         <nav class="gl-nav" aria-label="Área comercial">
             <span class="gl-nav-label">Operação</span>
-            <a href="/prospeccao" class="gl-nav-item" {% if active_page == 'prospeccao' %}aria-current="page"{% endif %}>
-                {{ icon('sparkles', 'w-4 h-4') }}
-                <span>Preparação Comercial</span>
-            </a>
             <a href="/crm" class="gl-nav-item" {% if active_page == 'crm' and crm_view == 'inbox' %}aria-current="page"{% endif %}>
                 {{ icon('send', 'w-4 h-4') }}
                 <span>A abordar</span>
@@ -89,6 +85,10 @@
             <a href="/crm/descartados" class="gl-nav-item" {% if active_page == 'crm' and crm_view == 'discarded' %}aria-current="page"{% endif %}>
                 {{ icon('ban', 'w-4 h-4') }}
                 <span>Descartados</span>
+            </a>
+            <a href="/prospeccao" class="gl-nav-item" {% if active_page == 'prospeccao' %}aria-current="page"{% endif %}>
+                {{ icon('sparkles', 'w-4 h-4') }}
+                <span>Dossiês Curados</span>
             </a>
 
             <span class="gl-nav-label">Análise</span>

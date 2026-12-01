@@ -941,7 +941,7 @@
                     html += data.municipalities.map(m => `
                         <button type="button" data-city-result data-city-id="${m.id}" class="w-full min-h-11 text-left px-3 py-2 text-xs text-slate-300 hover:bg-cyan-500/10 hover:text-white rounded-lg block">
                             <strong class="text-white">${escapeHtml(m.name)}</strong> - <span class="text-[#60A5FA] font-bold">${m.uf}</span>
-                            <span class="text-slate-500 ml-2 text-[10px]">Pop.: ${(m.population || 0).toLocaleString('pt-BR')}</span>
+                            <span class="text-slate-500 ml-2 text-[10px]">${m.is_neighborhood ? 'Bairro · ' + escapeHtml(m.parent_city || '') : 'Pop.: ' + (m.population || 0).toLocaleString('pt-BR')}</span>
                         </button>
                     `).join('');
                 }
@@ -1142,7 +1142,7 @@
             location_mode: campaignState.locMode,
             states: [...campaignState.selectedStates],
             municipality_ids: selectedCityItems.filter(c => !c.isCustom && c.id > 0).map(c => c.id),
-            custom_locations: selectedCityItems.filter(c => c.isCustom || c.id < 0).map(c => c.name),
+            custom_locations: selectedCityItems.filter(c => c.isCustom || c.id < 0).map(c => c.is_neighborhood ? {name: c.name, uf: c.uf} : c.name),
             niche_mode: campaignState.nicheMode,
             niches: [...campaignState.selectedNiches],
             target_qualified_leads: campaignState.goalValue,
