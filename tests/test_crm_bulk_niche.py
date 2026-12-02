@@ -15,12 +15,12 @@ class TestCrmBulkNicheAction(unittest.TestCase):
         gestao_app.init_db()
         conn = sqlite3.connect(self.db_path)
         conn.executemany(
-            "INSERT INTO leads (place_id, nome, nicho, status) VALUES (?, ?, ?, ?)",
+            "INSERT INTO leads (place_id, nome, nicho, bairro, status) VALUES (?, ?, ?, ?, ?)",
             [
-                ("p1", "Clinica A", "Odontologia", "Novo"),
-                ("p2", "Clinica B", "odontologia", "Novo"),
-                ("p3", "Clinica C", "Odontologia", "Contatado"),
-                ("p4", "Estetica D", "Clínica de Estética", "Novo"),
+                ("p1", "Clinica A", "Odontologia", "Moema, São Paulo - SP", "Novo"),
+                ("p2", "Clinica B", "odontologia", "Carmo - RJ", "Novo"),
+                ("p3", "Clinica C", "Odontologia", "Savassi, Belo Horizonte - MG", "Contatado"),
+                ("p4", "Estetica D", "Clínica de Estética", "Campinas - SP", "Novo"),
             ],
         )
         conn.commit()
@@ -66,6 +66,16 @@ class TestCrmBulkNicheAction(unittest.TestCase):
         conn.close()
         self.assertNotIn("p4", remaining)
         self.assertEqual(remaining, {"p1", "p2", "p3"})
+
+    def test_crm_filter_by_estado(self):
+        res_sp = self.client.get("/crm?estado=SP")
+        self.assertEqual(res_sp.status_code, 200)
+        html_sp = res_sp.get_data(as_text=True)
+        self.assertIn("Clinica A", html_sp)
+        self.assertIn("Estetica D", html_sp)
+        self.assertNotIn("Clinica B", html_sp)
+        self.assertIn('value="SP"', html_sp)
+        self.assertIn('value="RJ"', html_sp)
 
 
 if __name__ == "__main__":

@@ -236,7 +236,14 @@
                 </select>
             </div>
 
-            <div class="w-full {% if crm_view != 'contacted' %}sm:col-span-2 lg:col-span-4{% endif %}">
+            <div class="w-full {% if crm_view != 'contacted' %}sm:col-span-1 lg:col-span-2{% endif %}">
+                <select id="filter_estado" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
+                    <option value="">Todos os Estados</option>
+                    {% for uf in available_states %}<option value="{{ uf }}" {{ 'selected' if crm_filters.estado == uf else '' }}>{{ uf }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="w-full {% if crm_view != 'contacted' %}sm:col-span-1 lg:col-span-2{% endif %}">
                 <select id="filter_nicho" onchange="applyCrmFilters()" class="gl-input w-full h-9 text-xs font-semibold cursor-pointer">
                     <option value="">Todos os Nichos</option>
                     {% for niche in available_niches %}<option value="{{ niche }}" {{ 'selected' if crm_filters.nicho|lower == niche|lower else '' }}>{{ niche }}</option>{% endfor %}
@@ -659,7 +666,7 @@
     const crmView = {{ crm_view | tojson }};
     const crmFilterFields = {
         nome: 'filter_nome', status: 'filter_status', nicho: 'filter_nicho',
-        potencial: 'filter_potencial', followup: 'filter_followup',
+        estado: 'filter_estado', potencial: 'filter_potencial', followup: 'filter_followup',
         site: 'filter_site_opportunity', qualidade: 'filter_quality',
         validacao: 'filter_validation', origem: 'filter_source', min_score: 'filter_min_score'
     };

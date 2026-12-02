@@ -651,6 +651,18 @@ def build_crm_where(status_scope=None, filters=None):
     if filters.get("origem"):
         clauses.append("lower(leads.lead_source) LIKE ?")
         params.append(f"%{filters['origem'].casefold()}%")
+    if filters.get("estado"):
+        uf = str(filters["estado"]).strip().upper()[:2]
+        if uf:
+            clauses.append("""(
+                upper(coalesce(leads.bairro, '')) LIKE ?
+                OR upper(coalesce(leads.bairro, '')) LIKE ?
+                OR upper(trim(coalesce(leads.bairro, ''))) = ?
+                OR upper(coalesce(leads.business_address, '')) LIKE ?
+                OR upper(coalesce(leads.business_address, '')) LIKE ?
+                OR upper(coalesce(leads.business_address, '')) LIKE ?
+            )""")
+            params.extend([f"%- {uf}", f"%, {uf}", uf, f"%- {uf},%", f"%- {uf} %", f"%, {uf}"])
     if filters.get("min_score"):
         clauses.append("COALESCE(leads.potencial, 0) >= ?")
         params.append(int(filters["min_score"]))
@@ -1574,6 +1586,7 @@ def render_crm_view(status_scope, crm_view):
         "qualidade": normalizar_texto(request.args.get("qualidade", ""), 40),
         "validacao": normalizar_texto(request.args.get("validacao", ""), 40),
         "origem": normalizar_texto(request.args.get("origem", ""), 120),
+        "estado": normalizar_texto(request.args.get("estado", ""), 4).upper(),
         "min_score": max(0, min(100, request.args.get("min_score", 0, type=int))) if request.args.get("min_score") else 0,
     }
     active_filters = {key: value for key, value in crm_filters.items() if value}
@@ -1592,6 +1605,21 @@ def render_crm_view(status_scope, crm_view):
         if niche_key and niche_key not in seen_niches:
             seen_niches.add(niche_key)
             available_niches.append(niche)
+    valid_ufs = {
+        "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
+        "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+    }
+    state_rows = conn.execute(
+        f"SELECT DISTINCT bairro, business_address FROM leads{scope_where}",
+        scope_params,
+    ).fetchall()
+    found_states = set()
+    for row in state_rows:
+        for raw_loc in (row[0] or "", row[1] or ""):
+            for uf_match in re.findall(r"(?:[-,]\s*|\b)([A-Z]{2})(?:\s*,|\s+\d|\s*$)", str(raw_loc).upper()):
+                if uf_match in valid_ufs:
+                    found_states.add(uf_match)
+    available_states = sorted(found_states)
     if crm_view == "inbox":
         site_counts = conn.execute(
             """SELECT
@@ -1666,7 +1694,7 @@ def render_crm_view(status_scope, crm_view):
         is_descartados=crm_view == "discarded", crm_view=crm_view, follow_up_counts=follow_up_counts,
         page=page, total_pages=total_pages, total_leads=total, contact_payloads=contact_payloads,
         crm_filters=crm_filters, active_filters=active_filters, available_niches=available_niches,
-        whatsapp_cloud_enabled=cloud_configured(),
+        available_states=available_states, whatsapp_cloud_enabled=cloud_configured(),
     )
 
 
