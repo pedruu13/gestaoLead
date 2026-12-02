@@ -1087,57 +1087,74 @@ def adicionar_triagem_responsavel(mensagem, is_intl=False):
     return (mensagem or "").strip()
 
 
+def extrair_nome_humano(nome_bruto):
+    """Encurta o nome comercial do Google Maps para soar natural em conversa de WhatsApp."""
+    bruto = str(nome_bruto or "").strip()
+    if not bruto:
+        return "vocês"
+    # Corta descritivos após separadores típicos de SEO no Google Maps
+    cortado = re.split(r"\s*(?:\|| - | – | / |:)\s*", bruto)[0].strip()
+    # Remove sufixos empresariais
+    cortado = re.sub(r"\b(?:LTDA|ME|EPP|EIRELI|S/?A|SS)\b\.?", "", cortado, flags=re.IGNORECASE).strip(" ,.-")
+    # Se for Dr. / Dra., usa apenas Dr./Dra. + primeiro nome
+    m_dr = re.match(r"^(dra?\.?|doutor[a]?)\s+([A-Za-zÀ-ÿ]+)", cortado, flags=re.IGNORECASE)
+    if m_dr:
+        titulo = "Dra." if m_dr.group(1).lower().startswith("dra") or m_dr.group(1).lower() == "doutora" else "Dr."
+        return f"{titulo} {m_dr.group(2).capitalize()}"
+    palavras = cortado.split()
+    if len(palavras) > 3:
+        palavras = palavras[:3]
+    while len(palavras) > 1 and palavras[-1].lower() in {"e", "de", "da", "do", "das", "dos", "em", "para", "com", "&"}:
+        palavras.pop()
+    return " ".join(palavras) or "vocês"
+
+
 def gerar_mensagens_duas_etapas(dados_lead, is_intl=False):
-    """Gera abordagem comercial consultiva em 2 etapas de alta conversão sem clichês robóticos."""
+    """Gera abordagem comercial em 2 etapas com tom humano real de WhatsApp, sem clichês robóticos."""
     nome_bruto = dados_lead.get('Nome') or dados_lead.get('nome') or ''
-    nome_curto = nome_bruto.split(' - ')[0].split('|')[0].strip() or 'Empresa'
-    nicho = dados_lead.get('Nicho') or dados_lead.get('nicho') or 'empresa local'
-    nota = str(dados_lead.get('Nota Maps') or dados_lead.get('nota') or '5.0')
-    if nota in ('0', '0.0', 'None', ''):
-        nota = '5.0'
+    nome_humano = extrair_nome_humano(nome_bruto)
     site = dados_lead.get('Link Inicial') or dados_lead.get('link_inicial') or dados_lead.get('website') or ''
     tem_site = bool(site and not is_social_or_directory(site))
 
-    tem_doutor = bool(re.search(r'\b(dra?|doutor[a]?|dr[a]?\.)\b', nome_curto, re.IGNORECASE))
-    artigo = "do" if re.search(r'\b(dr|doutor)\b', nome_curto, re.IGNORECASE) else "da"
+    tem_doutor = bool(re.search(r'^(?:dra?\.?|doutor[a]?)\s+', nome_humano, re.IGNORECASE))
+    artigo = "do" if re.search(r'^(?:dr\.?|doutor)\s+', nome_humano, re.IGNORECASE) else "da"
 
     if is_intl:
         if tem_doutor:
-            e1_resp = f"Hi! Is this {nome_curto}'s office or can I speak with the practice manager?"
-            e1_duv = f"Hello! Good morning. I'm reaching out to {nome_curto}'s clinic regarding appointments."
-            e1_com = f"Hi there! Who oversees new patient inquiries for {nome_curto}?"
+            e1_resp = f"Hi! Is this {nome_humano}'s office or can I speak with the practice manager?"
+            e1_duv = f"Hello! Good morning. I'm reaching out to {nome_humano}'s clinic regarding appointments."
+            e1_com = f"Hi there! Who handles new patient inquiries for {nome_humano}?"
         else:
-            e1_resp = f"Hi! Could I speak with the person in charge of customer service at {nome_curto}?"
-            e1_duv = f"Hello! Good morning. Is this {nome_curto}? I had a quick question regarding your services."
-            e1_com = f"Hi! Who handles new business inquiries for {nome_curto}?"
+            e1_resp = f"Hi! Could I speak with the person in charge at {nome_humano}?"
+            e1_duv = f"Hello! Good morning. Is this {nome_humano}? I had a quick question."
+            e1_com = f"Hi! Who handles new business inquiries at {nome_humano}?"
 
         if not tem_site:
-            e2 = (f"Hi! I'm with PH Digital. We recently analyzed local {nicho} businesses and noticed your stellar "
-                  f"Google rating ({nota}★). Since prospective clients searching for {nome_curto} online don't yet find a dedicated "
-                  f"website to explore your services and book directly, our team prepared a visual website demo tailored for you. "
-                  f"Would it be okay if I shared the preview link for you to review?")
+            e2 = ("Thanks for replying! I'm with PH Digital. I saw your listing on Google and noticed you don't have a "
+                  "dedicated website yet. We put together a clean page preview so new clients can find you easily and "
+                  "reach out directly. Mind if I send the link for you to take a quick look?")
         else:
-            e2 = (f"Hi! I'm with PH Digital. We reviewed {nome_curto}'s profile on Google ({nota}★). We put together an optimized "
-                  f"visual proposal focused on fast mobile browsing and instant WhatsApp booking. Could I send you a quick preview to look over?")
+            e2 = ("Thanks for replying! I'm with PH Digital. I saw your listing on Google and put together a quick "
+                  "mobile-friendly page preview focused on turning searches into direct inquiries. Mind if I send it "
+                  "over for you to check out?")
     else:
         if tem_doutor:
-            e1_resp = f"Olá, tudo bem? Falo com a equipe {artigo} {nome_curto} ou com o próprio responsável?"
-            e1_duv = f"Olá, bom dia! É do consultório {artigo} {nome_curto}, gostaria de tirar uma dúvida sobre novos atendimentos."
-            e1_com = f"Olá, tudo bem? Quem responde pela parte de novos agendamentos {artigo} {nome_curto} por aqui?"
+            e1_resp = f"Oi, tudo bem? Falo com a recepção {artigo} {nome_humano}?"
+            e1_duv = f"Bom dia! É do consultório {artigo} {nome_humano}?"
+            e1_com = f"Oi, tudo bem? Quem cuida dos agendamentos {artigo} {nome_humano}?"
         else:
-            e1_resp = f"Olá, tudo bem? Falo com a pessoa responsável pelo atendimento da {nome_curto}?"
-            e1_duv = f"Olá, bom dia! É da {nome_curto}, gostaria de tirar uma dúvida rápida sobre os serviços de vocês."
-            e1_com = f"Olá, tudo bem? Quem responde pelo comercial ou novos clientes da {nome_curto} por aqui?"
+            e1_resp = f"Oi, tudo bem? Falo com quem cuida do atendimento na {nome_humano}?"
+            e1_duv = f"Bom dia! Tudo bem? É da {nome_humano}?"
+            e1_com = f"Oi, tudo bem? Quem cuida da parte comercial aí na {nome_humano}?"
 
         if not tem_site:
-            e2 = (f"Olá! Sou da PH Digital. Nós analisamos a presença de empresas de {nicho} e notamos a excelente "
-                  f"avaliação de vocês no Google ({nota} estrelas). Como vimos que vocês ainda não possuem um site institucional "
-                  f"para apresentar os serviços e facilitar o contato direto de novos clientes, nossa equipe preparou uma demonstração "
-                  f"visual exclusiva de site para a {nome_curto}. Posso te enviar o link da prévia para você avaliar sem compromisso?")
+            e2 = ("Legal! Aqui é da PH Digital. Vi o perfil de vocês no Google e notei que ainda não têm um site próprio, "
+                  "só o contato por aqui mesmo. A gente montou uma prévia de página bem direta pro pessoal achar vocês fácil "
+                  "no Google e já chamar no WhatsApp. Posso te mandar o link pra você dar uma olhada sem compromisso?")
         else:
-            e2 = (f"Olá! Sou da PH Digital. Acompanhamos o trabalho de destaque da {nome_curto} no Google ({nota} estrelas). "
-                  f"Analisamos o posicionamento online de vocês e desenhamos uma proposta visual focada em experiência mobile rápida e "
-                  f"agendamento direto no WhatsApp. Posso te enviar uma prévia visual demonstrativa para você dar uma olhada?")
+            e2 = ("Legal! Aqui é da PH Digital. Vi que vocês já aparecem no Google, mas dá pra deixar a página bem mais "
+                  "rápida no celular e com botão direto pro WhatsApp pra não perder quem pesquisa por aí. A gente até montou "
+                  "uma prévia de como ficaria. Posso te mandar pra você dar uma olhada?")
 
     return {
         "etapa1": e1_resp,
@@ -1649,20 +1666,29 @@ def render_crm_view(status_scope, crm_view):
             if isinstance(copies[key], str):
                 copies[key] = limpar_mencoes_localizacao(copies[key])
 
-        if not copies.get("etapa1") or " em " in (lead.get("copy_texto") or "") or " em " in copies.get("etapa1", ""):
+        def _texto_robotico_ou_longo(texto):
+            t = str(texto or "").casefold()
+            if not t:
+                return True
+            marcadores_robo = (
+                "acompanhamos", "analisamos a presença", "analisamos o posicionamento",
+                "prévia visual demonstrativa", "trabalho de destaque", "estrelas)",
+                " em ", " | ",
+            )
+            return any(m in t for m in marcadores_robo)
+
+        if _texto_robotico_ou_longo(copies.get("etapa1")) or _texto_robotico_ou_longo(lead.get("copy_texto")):
             copies["etapa1"] = etapas["etapa1"]
-        if not copies.get("etapa2") or " em " in copies.get("etapa2", ""):
+        if _texto_robotico_ou_longo(copies.get("etapa2")):
             copies["etapa2"] = etapas["etapa2"]
-        if not copies.get("consultiva") or " em " in copies.get("consultiva", ""):
+        if _texto_robotico_ou_longo(copies.get("consultiva")):
             copies["consultiva"] = etapas["consultiva"]
-        if not copies.get("direta") or " em " in copies.get("direta", ""):
+        if _texto_robotico_ou_longo(copies.get("direta")):
             copies["direta"] = etapas["direta"]
-        if not copies.get("curiosidade") or " em " in copies.get("curiosidade", ""):
+        if _texto_robotico_ou_longo(copies.get("curiosidade")):
             copies["curiosidade"] = etapas["curiosidade"]
 
-        raw_copy = copies.get("etapa1") or limpar_mencoes_localizacao(lead.get("copy_texto")) or etapas["etapa1"]
-        if " em " in raw_copy and (not lead.get("copy_texto") or " em " in lead.get("copy_texto", "")):
-            raw_copy = etapas["etapa1"]
+        raw_copy = copies.get("etapa1") or etapas["etapa1"]
 
         contact_payloads[lead["place_id"]] = {
             "name": lead.get("nome") or "Lead",
