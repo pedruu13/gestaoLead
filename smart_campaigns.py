@@ -372,12 +372,12 @@ def create_smart_campaign(db_name, payload):
         target_leads = 100
     target_leads = max(5, min(target_leads, 2000))
 
-    # Score mínimo de qualificação (padrão 45/100)
+    # Score mínimo de qualificação (padrão 45/100; aceita 0 em modo de captura de contatos/adegas)
     try:
         min_score = int(payload.get("min_qualification_score", 45))
     except (TypeError, ValueError):
         min_score = 45
-    min_score = max(30, min(min_score, 95))
+    min_score = max(0, min(min_score, 95))
 
     # Filtros avançados e defaults seguros
     filters = payload.get("filters") or {}

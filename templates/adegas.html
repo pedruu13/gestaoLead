@@ -1,0 +1,441 @@
+{% extends "layout.html" %}
+{% set active_page = 'adegas' %}
+{% block title %}Adegas · Sistema de Gestão{% endblock %}
+{% block header_title %}Prospecção de Adegas{% endblock %}
+
+{% block content %}
+<div class="space-y-6 pb-14 max-w-7xl mx-auto">
+    <!-- Cabeçalho & Busca Rápida de Adegas -->
+    <section class="capitalio-card shadow-custom p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="gl-badge-pill gl-badge-pill--success text-[10px] font-bold">
+                        <span class="gl-badge-dot gl-badge-dot--pulse"></span>
+                        Modo Direto · Sem Filtro de Site
+                    </span>
+                    <span class="text-xs text-slate-400">&bull; Foco 100% em números de Adegas e Distribuidoras</span>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-black text-white tracking-tight">Prospecção para Sistema de Gestão de Adegas</h1>
+                <p class="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
+                    Encontre adegas, distribuidoras e depósitos de bebidas com telefone/WhatsApp ativo, tenham site ou não. Dispare ou copie os números direto para oferecer seu sistema.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="copiarTodosNumeros()" class="gl-rich-btn gl-rich-btn--secondary text-xs">
+                    <i class="fa-regular fa-copy text-[#60A5FA]"></i> Copiar todos os números
+                </button>
+                <a href="/api/adegas/export/csv?estado={{ filtro_estado }}&q={{ filtro_busca }}" class="gl-rich-btn gl-rich-btn--secondary text-xs">
+                    <i class="fa-solid fa-file-arrow-down text-emerald-400"></i> Exportar Números (CSV)
+                </a>
+            </div>
+        </div>
+
+        <!-- Painel de Nova Busca de Adegas -->
+        <div class="rounded-2xl border border-[#2A2F38] bg-[#13161B] p-4 space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                <div class="lg:col-span-6 space-y-2">
+                    <label for="adega_city_input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                        1. Cidade ou Bairro para buscar adegas
+                    </label>
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <input id="adega_city_input" type="text" autocomplete="off" placeholder="Ex.: Moema SP, Santo André, Guarulhos, Campinas..." class="gl-input w-full h-10 text-xs" aria-label="Cidade ou bairro para adegas">
+                            <div id="adega_city_results" class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-60 overflow-y-auto rounded-xl border border-[#2A2F38] bg-[#181B20] p-1 shadow-2xl"></div>
+                        </div>
+                        <button type="button" onclick="adicionarCidadeAdegaInput()" class="gl-rich-btn gl-rich-btn--secondary h-10 px-4 text-xs shrink-0">
+                            Adicionar
+                        </button>
+                    </div>
+                    <div id="adega_selected_chips" class="flex flex-wrap gap-2 min-h-7">
+                        <span class="text-[11px] text-slate-500 italic">Nenhuma cidade ou bairro adicionado ainda.</span>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-3 space-y-2 pt-1 lg:pt-6">
+                    <label class="flex items-center gap-2 text-xs text-slate-200 font-semibold cursor-pointer">
+                        <input id="adega_include_dist" type="checkbox" checked class="rounded border-[#2A2F38] bg-[#181B20] text-blue-500">
+                        <span>Incluir Distribuidoras de Bebidas</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-200 font-semibold cursor-pointer">
+                        <input id="adega_only_whatsapp" type="checkbox" class="rounded border-[#2A2F38] bg-[#181B20] text-blue-500">
+                        <span>Somente celular/WhatsApp (ocultar fixos)</span>
+                    </label>
+                </div>
+
+                <div class="lg:col-span-3 lg:pt-6">
+                    <button id="btn_buscar_adegas" type="button" onclick="iniciarBuscaAdegas()" class="avara-shimmer-btn !w-full !h-10 !rounded-xl !text-xs !font-bold flex items-center justify-center gap-2 shadow-lg">
+                        <i class="fa-solid fa-magnifying-glass-location text-amber-300"></i>
+                        <span>Buscar Números de Adegas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Monitor em Tempo Real -->
+            <div id="adega_monitor" class="hidden rounded-xl border border-blue-500/30 bg-blue-500/5 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <i id="adega_monitor_spin" class="fa-solid fa-circle-notch fa-spin text-[#60A5FA]"></i>
+                    <div>
+                        <strong id="adega_monitor_title" class="text-xs font-bold text-white block">Buscando adegas...</strong>
+                        <span id="adega_monitor_sub" class="text-[11px] text-slate-400">Coletando telefones e WhatsApps no Google Maps...</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="adega_monitor_count" class="text-xs font-black text-emerald-400">0 encontrados</span>
+                    <button type="button" onclick="window.location.reload()" class="gl-rich-btn gl-rich-btn--secondary text-xs h-8">Atualizar Lista</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- KPIs Rápidos -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <div class="capitalio-kpi-card">
+            <div class="capitalio-kpi-card__header">
+                <span class="capitalio-kpi-card__title">Adegas com Telefone</span>
+                <i class="fa-solid fa-phone text-[#60A5FA] text-xs"></i>
+            </div>
+            <div class="capitalio-kpi-card__value">{{ adegas | length }}</div>
+        </div>
+        <div class="capitalio-kpi-card">
+            <div class="capitalio-kpi-card__header">
+                <span class="capitalio-kpi-card__title">Com WhatsApp Direto</span>
+                <i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i>
+            </div>
+            <div class="capitalio-kpi-card__value text-emerald-400">{{ total_whatsapp }}</div>
+        </div>
+        <div class="capitalio-kpi-card col-span-2 sm:col-span-1">
+            <div class="capitalio-kpi-card__header">
+                <span class="capitalio-kpi-card__title">Estados Encontrados</span>
+                <i class="fa-solid fa-map-location-dot text-blue-300 text-xs"></i>
+            </div>
+            <div class="capitalio-kpi-card__value">{{ available_states | length }}</div>
+        </div>
+    </div>
+
+    <!-- Filtros da Lista de Números -->
+    <div class="capitalio-card shadow-custom p-4 flex flex-col sm:flex-row items-center gap-3">
+        <div class="relative flex-1 w-full">
+            <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i>
+            </div>
+            <input id="adega_filter_q" type="text" value="{{ filtro_busca }}" onkeydown="if(event.key==='Enter') filtrarListaAdegas()" placeholder="Filtrar por nome da adega, cidade ou telefone..." class="gl-input w-full h-9 !pl-9 text-xs">
+        </div>
+        <select id="adega_filter_estado" onchange="filtrarListaAdegas()" class="gl-input w-full sm:w-44 h-9 text-xs font-semibold cursor-pointer">
+            <option value="">Todos os Estados</option>
+            {% for uf in available_states %}<option value="{{ uf }}" {{ 'selected' if filtro_estado == uf else '' }}>{{ uf }}</option>{% endfor %}
+        </select>
+        <button type="button" onclick="filtrarListaAdegas()" class="gl-rich-btn gl-rich-btn--secondary h-9 text-xs w-full sm:w-auto">Filtrar</button>
+    </div>
+
+    <!-- Tabela de Números de Adegas -->
+    <div class="gl-table-container capitalio-card shadow-custom p-0 overflow-hidden">
+        <div class="overflow-x-auto w-full">
+            <table class="gl-table w-full text-left border-collapse min-w-[780px]">
+                <thead>
+                    <tr>
+                        <th class="px-5 py-3.5">Adega / Estabelecimento</th>
+                        <th class="px-5 py-3.5">Telefone / Dono</th>
+                        <th class="px-5 py-3.5">Etapa</th>
+                        <th class="px-5 py-3.5">Abordagem (Sistema de Adegas)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#20242B]">
+                    {% for item in adegas %}
+                    <tr class="transition-colors hover:bg-[#1C2028]" data-adega-row="{{ item.place_id }}">
+                        <td class="px-5 py-4">
+                            <strong class="text-sm font-bold text-white block">{{ item.nome }}</strong>
+                            <span class="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
+                                <i class="fa-solid fa-location-dot text-[#60A5FA] text-[10px]"></i>{{ item.bairro or 'Localização não informada' }}
+                            </span>
+                        </td>
+                        <td class="px-5 py-4">
+                            {% if item.telefone %}
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-sm font-bold text-emerald-300" data-adega-phone="{{ item.place_id }}">{{ item.telefone }}</span>
+                                <button type="button" onclick="copiarTexto('{{ item.telefone }}', 'Número copiado!')" class="rounded-md border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2 py-1 text-[10px] font-bold text-slate-300" title="Copiar telefone">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                            {% else %}
+                            <span class="text-xs text-slate-500 italic">Sem telefone</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-4">
+                            <select onchange="atualizarStatusAdega(event, '{{ item.place_id }}', this.value)" class="gl-input text-xs font-bold py-1.5 px-2.5 cursor-pointer">
+                                <option value="Novo" {{ 'selected' if item.status == 'Novo' else '' }}>A abordar</option>
+                                <option value="Contatado" {{ 'selected' if item.status == 'Contatado' else '' }}>Contatado</option>
+                                <option value="Conversando" {{ 'selected' if item.status == 'Conversando' else '' }}>Conversando</option>
+                                <option value="Fechado" {{ 'selected' if item.status == 'Fechado' else '' }}>Fechado</option>
+                                <option value="Descartado" {{ 'selected' if item.status == 'Descartado' else '' }}>Descartado</option>
+                            </select>
+                        </td>
+                        <td class="px-5 py-4">
+                            {% if item.whatsapp_link %}
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" data-adega-btn="{{ item.place_id }}" data-stage="etapa1" onclick="dispararAdegaWhatsApp('{{ item.place_id }}')" class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 !px-3 !py-1.5 !rounded-xl !text-xs">
+                                    <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i><span>1-Clique (Etapa 1)</span>
+                                </button>
+                                <button type="button" onclick="copiarMensagemAdega('{{ item.place_id }}')" class="gl-rich-btn gl-rich-btn--secondary text-xs">
+                                    <i class="fa-regular fa-copy"></i> Copiar Msg
+                                </button>
+                            </div>
+                            <p data-adega-msg="{{ item.place_id }}" class="mt-2 max-w-md text-[11px] text-slate-400 line-clamp-2">{{ item.adega_msgs.etapa1 }}</p>
+                            {% else %}
+                            <span class="text-xs text-slate-500">Ligue direto no telefone acima</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-slate-400 text-sm">
+                            Nenhuma adega salva ainda para esse filtro. Digite uma cidade ou bairro acima e clique em <strong>Buscar Números de Adegas</strong>!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const adegaPayloads = {{ adega_payloads | tojson | safe }};
+    const adegaSelectedCities = new Map();
+    const adegaCitySearchResults = new Map();
+    let adegaCustomCounter = -1;
+    let adegaSearchTimer = null;
+    let adegaPollTimer = null;
+
+    const adegaCityInput = document.getElementById('adega_city_input');
+    const adegaCityResults = document.getElementById('adega_city_results');
+
+    function escapeAdegaHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function adicionarCidadeAdegaInput() {
+        const raw = adegaCityInput.value.trim();
+        if (raw.length < 2) return showAppToast('Digite o nome da cidade ou bairro.', 'error');
+        const id = adegaCustomCounter--;
+        adegaSelectedCities.set(id, { id, name: raw, uf: 'Livre', isCustom: true });
+        adegaCityInput.value = '';
+        adegaCityResults.classList.add('hidden');
+        renderAdegaChips();
+    }
+
+    adegaCityInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            adicionarCidadeAdegaInput();
+        }
+    });
+
+    adegaCityInput.addEventListener('input', () => {
+        clearTimeout(adegaSearchTimer);
+        const query = adegaCityInput.value.trim();
+        if (query.length < 2) {
+            adegaCityResults.classList.add('hidden');
+            return;
+        }
+        adegaSearchTimer = setTimeout(async () => {
+            try {
+                const res = await fetch(`/api/smart-campaigns/geo/search?q=${encodeURIComponent(query)}&limit=15`);
+                const data = await res.json();
+                adegaCitySearchResults.clear();
+                let html = '';
+                if (data.success && data.municipalities?.length) {
+                    data.municipalities.forEach(item => adegaCitySearchResults.set(String(item.id), item));
+                    html += data.municipalities.map(m => `
+                        <button type="button" data-adega-city="${m.id}" class="w-full min-h-10 text-left px-3 py-2 text-xs text-slate-300 hover:bg-blue-500/15 hover:text-white rounded-lg block">
+                            <strong class="text-white">${escapeAdegaHtml(m.name)}</strong> - <span class="text-[#60A5FA] font-bold">${m.uf}</span>
+                            <span class="text-slate-500 ml-2 text-[10px]">${m.is_neighborhood ? 'Bairro · ' + escapeAdegaHtml(m.parent_city || '') : 'Município'}</span>
+                        </button>
+                    `).join('');
+                }
+                html += `
+                    <button type="button" data-adega-custom="${escapeAdegaHtml(query)}" class="w-full min-h-10 text-left px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/15 hover:text-white rounded-lg block border-t border-[#2A2F38] mt-1">
+                        <i class="fa-solid fa-plus mr-1.5 text-emerald-400"></i> Usar <strong>"${escapeAdegaHtml(query)}"</strong> (localidade livre)
+                    </button>
+                `;
+                adegaCityResults.innerHTML = html;
+                adegaCityResults.classList.remove('hidden');
+            } catch (e) {
+                adegaCityResults.classList.add('hidden');
+            }
+        }, 220);
+    });
+
+    adegaCityResults.addEventListener('click', e => {
+        const customBtn = e.target.closest('[data-adega-custom]');
+        if (customBtn) {
+            const id = adegaCustomCounter--;
+            adegaSelectedCities.set(id, { id, name: customBtn.dataset.adegaCustom, uf: 'Livre', isCustom: true });
+            adegaCityInput.value = '';
+            adegaCityResults.classList.add('hidden');
+            return renderAdegaChips();
+        }
+        const cityBtn = e.target.closest('[data-adega-city]');
+        const city = cityBtn ? adegaCitySearchResults.get(cityBtn.dataset.adegaCity) : null;
+        if (city) {
+            adegaSelectedCities.set(Number(city.id), city);
+            adegaCityInput.value = '';
+            adegaCityResults.classList.add('hidden');
+            renderAdegaChips();
+        }
+    });
+
+    function renderAdegaChips() {
+        const wrap = document.getElementById('adega_selected_chips');
+        if (!adegaSelectedCities.size) {
+            wrap.innerHTML = '<span class="text-[11px] text-slate-500 italic">Nenhuma cidade ou bairro adicionado ainda.</span>';
+            return;
+        }
+        wrap.innerHTML = [...adegaSelectedCities.values()].map(c => `
+            <span class="selected-tag">
+                ${escapeAdegaHtml(c.name)}${c.isCustom ? '' : ' - ' + escapeAdegaHtml(c.uf)}
+                <button type="button" onclick="adegaSelectedCities.delete(${Number(c.id)}); renderAdegaChips();">&times;</button>
+            </span>
+        `).join('');
+    }
+
+    async function iniciarBuscaAdegas() {
+        if (!adegaSelectedCities.size && adegaCityInput.value.trim().length >= 2) {
+            adicionarCidadeAdegaInput();
+        }
+        if (!adegaSelectedCities.size) {
+            return showAppToast('Adicione pelo menos uma cidade ou bairro para buscar adegas.', 'error');
+        }
+        const items = [...adegaSelectedCities.values()];
+        const payload = {
+            municipality_ids: items.filter(c => !c.isCustom && c.id > 0).map(c => c.id),
+            custom_locations: items.filter(c => c.isCustom || c.id < 0).map(c => c.is_neighborhood ? {name: c.name, uf: c.uf} : c.name),
+            include_distributors: document.getElementById('adega_include_dist').checked,
+            req_whatsapp: document.getElementById('adega_only_whatsapp').checked,
+            target_leads: 100
+        };
+        const btn = document.getElementById('btn_buscar_adegas');
+        GestaoLeadUI.setButtonLoading(btn, true, 'Buscando...');
+        try {
+            const res = await fetch('/api/adegas/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Falha ao iniciar busca.');
+            document.getElementById('adega_monitor').classList.remove('hidden');
+            showAppToast('Busca de adegas iniciada!');
+            monitorarBuscaAdegas(data.campaign.campaign_id);
+        } catch (err) {
+            showAppToast(err.message, 'error');
+        } finally {
+            GestaoLeadUI.setButtonLoading(btn, false);
+        }
+    }
+
+    function monitorarBuscaAdegas(campaignId) {
+        clearInterval(adegaPollTimer);
+        adegaPollTimer = setInterval(async () => {
+            try {
+                const res = await fetch(`/api/smart-campaigns/${campaignId}`);
+                const data = await res.json();
+                const camp = data.campaign;
+                if (!camp) return;
+                document.getElementById('adega_monitor_count').textContent = `${camp.qualified_leads || 0} salvos (${camp.businesses_found || 0} achados)`;
+                document.getElementById('adega_monitor_sub').textContent = camp.detailed_status_label || camp.status;
+                if (['completed', 'failed', 'cancelled'].includes(camp.status)) {
+                    clearInterval(adegaPollTimer);
+                    document.getElementById('adega_monitor_spin').className = 'fa-solid fa-check text-emerald-400';
+                    document.getElementById('adega_monitor_title').textContent = 'Busca de adegas concluída!';
+                    showAppToast(`Busca concluída: ${camp.qualified_leads || 0} adega(s) salvas! Atualizando lista...`);
+                    setTimeout(() => window.location.reload(), 1000);
+                }
+            } catch (e) {}
+        }, 2500);
+    }
+
+    function filtrarListaAdegas() {
+        const params = new URLSearchParams();
+        const q = document.getElementById('adega_filter_q').value.trim();
+        const estado = document.getElementById('adega_filter_estado').value.trim();
+        if (q) params.set('q', q);
+        if (estado) params.set('estado', estado);
+        window.location.href = `/adegas${params.toString() ? '?' + params.toString() : ''}`;
+    }
+
+    async function copiarTexto(texto, feedback) {
+        try {
+            await navigator.clipboard.writeText(texto);
+            showAppToast(feedback || 'Copiado!');
+        } catch (e) {
+            showAppToast('Erro ao copiar.', 'error');
+        }
+    }
+
+    function copiarTodosNumeros() {
+        const phones = [...document.querySelectorAll('[data-adega-phone]')].map(el => el.textContent.trim()).filter(Boolean);
+        if (!phones.length) return showAppToast('Nenhum número listado na tela.', 'error');
+        copiarTexto(phones.join('\n'), `${phones.length} número(s) copiados!`);
+    }
+
+    function copiarMensagemAdega(placeId) {
+        const payload = adegaPayloads[placeId];
+        const btn = document.querySelector(`[data-adega-btn="${placeId}"]`);
+        const stage = btn?.dataset?.stage || 'etapa1';
+        const text = stage === 'etapa2' ? payload?.etapa2 : payload?.etapa1;
+        if (text) copiarTexto(text, `Mensagem (${stage === 'etapa2' ? 'Etapa 2' : 'Etapa 1'}) copiada!`);
+    }
+
+    async function dispararAdegaWhatsApp(placeId) {
+        const payload = adegaPayloads[placeId];
+        if (!payload || !payload.whatsapp) return;
+        const btn = document.querySelector(`[data-adega-btn="${placeId}"]`);
+        const stage = btn?.dataset?.stage || 'etapa1';
+        const isStep2 = stage === 'etapa2';
+        const msg = isStep2 ? payload.etapa2 : payload.etapa1;
+        const base = payload.whatsapp.split('?')[0];
+        window.open(`${base}?text=${encodeURIComponent(msg)}`, '_blank');
+
+        if (!isStep2) {
+            fetch(`/api/leads/${encodeURIComponent(placeId)}/contacted`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ channel: 'WhatsApp', message: msg, pitch_mode: 'etapa1' }),
+                keepalive: true
+            }).catch(() => {});
+            if (btn) {
+                btn.dataset.stage = 'etapa2';
+                btn.className = 'avara-shimmer-btn !bg-blue-600 !border-blue-400 hover:!bg-blue-500 !px-3 !py-1.5 !rounded-xl !text-xs';
+                btn.innerHTML = '<i class="fa-brands fa-whatsapp text-sm mr-1.5"></i><span>1-Clique (Etapa 2)</span>';
+            }
+            const msgEl = document.querySelector(`[data-adega-msg="${placeId}"]`);
+            if (msgEl) msgEl.textContent = payload.etapa2;
+            showAppToast('Etapa 1 aberta! Botão atualizado para Etapa 2 (Sistema de Adegas).');
+        } else {
+            showAppToast(`Etapa 2 aberta para ${payload.name}!`);
+        }
+    }
+
+    async function atualizarStatusAdega(event, placeId, status) {
+        try {
+            const res = await fetch('/api/update_status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ place_id: placeId, status })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showAppToast(`Status atualizado para "${status}".`);
+                if (status === 'Descartado') {
+                    document.querySelector(`[data-adega-row="${placeId}"]`)?.remove();
+                }
+            }
+        } catch (e) {
+            showAppToast('Erro ao atualizar status.', 'error');
+        }
+    }
+</script>
+{% endblock %}

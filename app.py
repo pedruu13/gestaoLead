@@ -1,4 +1,6 @@
 import os
+import io
+import csv
 import json
 import time
 import random
@@ -1739,6 +1741,156 @@ def crm_descartados():
     return render_crm_view("discarded", "discarded")
 
 
+def _adega_mensagens(nome_bruto):
+    nome_curto = extrair_nome_humano(nome_bruto)
+    e1 = f"Oi, tudo bem? Falo com o dono ou quem cuida do caixa/estoque da {nome_curto}?"
+    e2 = (
+        "Legal! A gente tem um sistema feito sob medida pra adega e distribuidora de bebidas "
+        "(controle de estoque, caixa rápido, fiado e delivery). "
+        "Posso te mostrar rapidinho como funciona sem compromisso?"
+    )
+    return {"etapa1": e1, "etapa2": e2}
+
+
+def _carregar_adegas(estado="", busca=""):
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    clauses = [
+        "status != 'Descartado'",
+        "(lower(coalesce(nicho, '')) LIKE '%adega%' OR lower(coalesce(nicho, '')) LIKE '%bebida%' OR lower(coalesce(nome, '')) LIKE '%adega%')",
+    ]
+    params = []
+    if estado:
+        uf = str(estado).strip().upper()[:2]
+        clauses.append("(upper(coalesce(bairro, '')) LIKE ? OR upper(coalesce(bairro, '')) LIKE ? OR upper(coalesce(business_address, '')) LIKE ?)")
+        params.extend([f"%- {uf}", f"%, {uf}", f"%- {uf}%"])
+    if busca:
+        term = f"%{busca.strip().casefold()}%"
+        clauses.append("(lower(coalesce(nome, '')) LIKE ? OR lower(coalesce(bairro, '')) LIKE ? OR lower(coalesce(telefone, '')) LIKE ?)")
+        params.extend([term, term, term])
+    rows = conn.execute(
+        f"SELECT * FROM leads WHERE {' AND '.join(clauses)} ORDER BY data_adicao DESC, rowid DESC LIMIT 300",
+        params,
+    ).fetchall()
+    conn.close()
+    items = []
+    found_states = set()
+    valid_ufs = {
+        "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
+        "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+    }
+    for row in rows:
+        lead = dict(row)
+        lead["nome"] = repair_known_mojibake(lead.get("nome"))
+        lead["nicho"] = repair_known_mojibake(lead.get("nicho"))
+        lead["bairro"] = repair_known_mojibake(lead.get("bairro"))
+        lead["adega_msgs"] = _adega_mensagens(lead.get("nome"))
+        for raw_loc in (lead.get("bairro") or "", lead.get("business_address") or ""):
+            for uf_match in re.findall(r"(?:[-,]\s*|\b)([A-Z]{2})(?:\s*,|\s+\d|\s*$)", str(raw_loc).upper()):
+                if uf_match in valid_ufs:
+                    found_states.add(uf_match)
+        items.append(lead)
+    return items, sorted(found_states)
+
+
+@app.route("/adegas")
+def adegas_page():
+    estado = normalizar_texto(request.args.get("estado", ""), 4).upper()
+    busca = normalizar_texto(request.args.get("q", ""), 100)
+    adegas, available_states = _carregar_adegas(estado=estado, busca=busca)
+    adega_payloads = {
+        item["place_id"]: {
+            "name": item.get("nome") or "Adega",
+            "phone": item.get("telefone") or "",
+            "whatsapp": item.get("whatsapp_link") or "",
+            "bairro": item.get("bairro") or "",
+            "status": item.get("status") or "Novo",
+            **item["adega_msgs"],
+        }
+        for item in adegas
+    }
+    return render_template(
+        "adegas.html",
+        adegas=adegas,
+        adega_payloads=adega_payloads,
+        available_states=available_states,
+        filtro_estado=estado,
+        filtro_busca=busca,
+        total_whatsapp=sum(1 for item in adegas if item.get("whatsapp_link")),
+    )
+
+
+@app.route("/api/adegas/search", methods=["POST"])
+def adegas_search_api():
+    payload = request.get_json(silent=True) or {}
+    municipality_ids = [mid for mid in (payload.get("municipality_ids") or []) if int(mid) > 0]
+    custom_locations = payload.get("custom_locations") or []
+    if not municipality_ids and not custom_locations:
+        return jsonify({"success": False, "error": "Informe pelo menos uma cidade ou bairro para buscar adegas."}), 400
+    include_distributors = bool(payload.get("include_distributors", True))
+    req_whatsapp = bool(payload.get("req_whatsapp", False))
+    target_leads = max(10, min(int(payload.get("target_leads") or 100), 500))
+    niches = ["Adega", "Distribuidora de Bebidas"] if include_distributors else ["Adega"]
+
+    campaign_payload = {
+        "name": f"Adegas · {len(municipality_ids) + len(custom_locations)} local(is)",
+        "location_mode": "cities",
+        "municipality_ids": municipality_ids,
+        "custom_locations": custom_locations,
+        "niche_mode": "manual",
+        "niches": niches,
+        "target_qualified_leads": target_leads,
+        "min_qualification_score": 0,
+        "batch_size": 10,
+        "concurrency": 2,
+        "filters": {
+            "site_filter_mode": "all",
+            "req_whatsapp": req_whatsapp,
+            "req_email": False,
+            "exclude_researched": False,
+            "ai_copy": False,
+            "fast_phone_mode": True,
+        },
+    }
+    try:
+        campaign = create_smart_campaign(DB_NAME, campaign_payload)
+        campaign_id = campaign["campaign_id"]
+        if not start_geographic_campaign(campaign_id):
+            update_smart_campaign_status(
+                DB_NAME, campaign_id, status="failed", detailed_status="falha",
+                error="Não foi possível iniciar a busca de adegas.",
+            )
+            return jsonify({"success": False, "error": "Não foi possível iniciar a busca de adegas."}), 409
+        return jsonify({"success": True, "campaign": smart_campaign_detail(DB_NAME, campaign_id)}), 201
+    except ValueError as error:
+        return jsonify({"success": False, "error": str(error)}), 400
+    except Exception as error:
+        return jsonify({"success": False, "error": f"Erro ao iniciar busca de adegas: {error}"}), 500
+
+
+@app.route("/api/adegas/export/csv")
+def adegas_export_csv():
+    estado = normalizar_texto(request.args.get("estado", ""), 4).upper()
+    busca = normalizar_texto(request.args.get("q", ""), 100)
+    adegas, _ = _carregar_adegas(estado=estado, busca=busca)
+    output = io.StringIO()
+    writer = csv.writer(output, delimiter=";")
+    writer.writerow(["Nome", "Telefone", "WhatsApp", "Localizacao", "Status"])
+    for item in adegas:
+        writer.writerow([
+            item.get("nome") or "",
+            item.get("telefone") or "",
+            item.get("whatsapp_link") or "",
+            item.get("bairro") or "",
+            item.get("status") or "Novo",
+        ])
+    return Response(
+        output.getvalue().encode("utf-8-sig"),
+        mimetype="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=adegas_numeros.csv"},
+    )
+
+
 @app.route("/prospeccao")
 def prospeccao():
     status_filter = request.args.get("status")
@@ -3146,10 +3298,14 @@ def modular_discovery_worker(data, config, publish_global=True, cancelled_callba
                 validation = validate_candidate(
                     candidate, region=region,
                     corroborating_sources=len(set(candidate.get("sources") or [candidate.get("source")])),
-                    inspect_site=True,
+                    inspect_site=not bool(data.get("fast_phone_mode")),
                 )
                 if not validation["valid_business"]:
                     engine.update_candidate_validation(job_id, candidate, "rejected", validation)
+                    continue
+                if data.get("fast_phone_mode") and not validation["phone"]["valid"]:
+                    stats["telefone_invalido"] += 1
+                    engine.update_candidate_validation(job_id, candidate, "phone_filtered", validation)
                     continue
                 name = candidate.get("name", "")
                 business_address = candidate.get("address") or candidate.get("location") or ""
@@ -3761,7 +3917,7 @@ def _process_geographic_location(campaign, location, config, worker_id):
         "municipality_id": location["municipality_id"],
         "min_potencial": campaign.get("min_qualification_score", 45),
         "max_leads": min(100, max(5, int(campaign.get("target_qualified_leads") or 100))),
-        "qualified_only": True,
+        "qualified_only": int(campaign.get("min_qualification_score", 45)) > 0,
     })
     data["search_run_id"] = create_search_run(data)
     engine = DiscoveryEngine(DB_NAME, config)

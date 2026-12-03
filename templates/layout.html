@@ -86,6 +86,10 @@
                 {{ icon('ban', 'w-4 h-4') }}
                 <span>Descartados</span>
             </a>
+            <a href="/adegas" class="gl-nav-item" {% if active_page == 'adegas' %}aria-current="page"{% endif %}>
+                {{ icon('store', 'w-4 h-4') }}
+                <span>Adegas (Sistema)</span>
+            </a>
             <a href="/prospeccao" class="gl-nav-item" {% if active_page == 'prospeccao' %}aria-current="page"{% endif %}>
                 {{ icon('sparkles', 'w-4 h-4') }}
                 <span>Dossiês Curados</span>

@@ -169,6 +169,8 @@ def search_terms_for_niche(region, niche):
             "advocacia": ("escritório de advocacia", "advogado", "serviços jurídicos"),
             "reformas e construcao": ("empresa de reformas", "construtora", "reforma residencial"),
             "moveis planejados": ("móveis planejados", "marcenaria", "cozinha planejada"),
+            "adega": ("adega", "adega de bebidas", "distribuidora de bebidas"),
+            "distribuidora de bebidas": ("distribuidora de bebidas", "adega", "depósito de bebidas"),
         },
         "us": {
             "roofing company": ("roofing contractor", "roof repair", "roofer"),
