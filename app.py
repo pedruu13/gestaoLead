@@ -32,6 +32,21 @@ from lead_scoring import DEFAULT_WEIGHTS, SCORE_VERSION, score_lead
 from conversion_intelligence import VALID_OUTCOMES, calculate_conversion_metrics, performance_adjustment
 from contact_quality import assess_phone, normalize_email, website_domain
 from discovery_engine import DiscoveryEngine, init_discovery_schema
+from decision_intelligence import DecisionIntelligencePipeline
+from decision_intelligence_schema import (
+    acquire_di_worker_lock,
+    cancel_enrichment_job,
+    claim_next_enrichment_job,
+    enqueue_enrichment_job,
+    fail_enrichment_job,
+    get_api_availability_summary,
+    get_enrichment_queue_status,
+    get_lead_intelligence_snapshot,
+    init_decision_intelligence_schema,
+    recover_interrupted_jobs,
+    release_di_worker_lock,
+    resolve_duplicate_decision_maker,
+)
 from discovery_sources import source_registry, tratar_consentimento_cookies
 from geographic_campaigns import (campaign_detail, claim_batch, claim_campaign_worker, complete_location,
                                   create_campaign, finalize_campaign_if_done, init_geographic_schema,
@@ -503,6 +518,7 @@ def init_db():
     init_geographic_schema(conn)
     init_smart_campaigns_schema(conn)
     init_prospecting_schema(conn)
+    init_decision_intelligence_schema(conn)
     if DB_NAME == "gestao_leads.db" and not app.config.get("TESTING"):
         seed_prospecting_queue(conn)
     c.execute(
@@ -2203,6 +2219,178 @@ def send_lead_whatsapp(place_id):
     finally:
         conn.close()
     return jsonify({"success": True, "message_id": delivery["message_id"], "next_action_at": next_action_at.isoformat(timespec="minutes")})
+
+
+DI_WORKER_LOCK = threading.Lock()
+_DI_WORKER_THREAD = None
+
+
+def _run_decision_intelligence_worker():
+    global _DI_WORKER_THREAD
+    lock_path = acquire_di_worker_lock(DB_NAME)
+    if not lock_path:
+        with DI_WORKER_LOCK:
+            _DI_WORKER_THREAD = None
+        return
+    try:
+        recover_interrupted_jobs(DB_NAME)
+        while True:
+            job = claim_next_enrichment_job(DB_NAME, worker_id=f"di-worker-{os.getpid()}")
+            if not job:
+                break
+            try:
+                cp = json.loads(job.get("checkpoint_json") or "{}")
+            except Exception:
+                cp = {}
+            mode = "deep" if cp.get("mode") == "deep" else "standard"
+            try:
+                pipeline = DecisionIntelligencePipeline(DB_NAME, config=load_config())
+                pipeline.investigate_lead(job["place_id"], mode=mode, job_id=job["job_id"])
+            except Exception as err:
+                fail_enrichment_job(DB_NAME, job["job_id"], str(err))
+    finally:
+        release_di_worker_lock(lock_path)
+        with DI_WORKER_LOCK:
+            _DI_WORKER_THREAD = None
+
+
+def start_decision_intelligence_worker():
+    """Garante no máximo 1 worker simultâneo para preservar recursos da VPS."""
+    global _DI_WORKER_THREAD
+    with DI_WORKER_LOCK:
+        if _DI_WORKER_THREAD is not None and _DI_WORKER_THREAD.is_alive():
+            return False
+        t = threading.Thread(target=_run_decision_intelligence_worker, daemon=True, name="di-single-worker")
+        _DI_WORKER_THREAD = t
+        t.start()
+        return True
+
+
+@app.route("/api/leads/<path:place_id>/decision-intelligence", methods=["GET"])
+def api_lead_decision_intelligence(place_id):
+    snapshot = get_lead_intelligence_snapshot(DB_NAME, place_id)
+    if not snapshot:
+        return jsonify({"success": False, "error": "Lead não encontrado"}), 404
+    return jsonify({"success": True, **snapshot})
+
+
+@app.route("/api/leads/<path:place_id>/decision-intelligence/investigate", methods=["POST"])
+def api_lead_decision_intelligence_investigate(place_id):
+    lead = get_lead_by_id(place_id)
+    if not lead:
+        return jsonify({"success": False, "error": "Lead não encontrado"}), 404
+    if int(lead.get("do_not_contact") or 0) == 1:
+        return jsonify({
+            "success": False,
+            "error": "Lead marcado como Não Contatar (LGPD / do_not_contact). Investigação bloqueada.",
+        }), 409
+    data = request.get_json(silent=True) or {}
+    mode = "deep" if str(data.get("mode") or "").strip().lower() == "deep" else "standard"
+    job = enqueue_enrichment_job(DB_NAME, place_id, mode=mode)
+    if job.get("status") == "blocked_dnc":
+        return jsonify({"success": False, "error": "Lead bloqueado por do_not_contact."}), 409
+    start_decision_intelligence_worker()
+    return jsonify({
+        "success": True,
+        "job": job,
+        "queue": get_enrichment_queue_status(DB_NAME, place_id=place_id),
+    }), 202
+
+
+@app.route("/api/leads/<path:place_id>/decision-intelligence/cancel", methods=["POST"])
+def api_lead_decision_intelligence_cancel(place_id):
+    cancelled = cancel_enrichment_job(DB_NAME, place_id=place_id)
+    return jsonify({
+        "success": True,
+        "cancelled": cancelled,
+        "queue": get_enrichment_queue_status(DB_NAME, place_id=place_id),
+    })
+
+
+@app.route("/api/leads/<path:place_id>/decision-intelligence/duplicates/resolve", methods=["POST"])
+def api_lead_decision_intelligence_resolve_dup(place_id):
+    data = request.get_json(silent=True) or {}
+    keep_id = data.get("keep_id")
+    other_id = data.get("other_id")
+    action = str(data.get("action") or "merge").strip().lower()
+    if not keep_id or not other_id or action not in ("merge", "keep_both"):
+        return jsonify({"success": False, "error": "Parâmetros inválidos para revisão."}), 400
+    try:
+        res = resolve_duplicate_decision_maker(DB_NAME, place_id, keep_id, other_id, action=action)
+        return jsonify({"success": True, "result": res})
+    except ValueError as err:
+        return jsonify({"success": False, "error": str(err)}), 404
+
+
+@app.route("/api/decision-intelligence/queue", methods=["GET"])
+def api_decision_intelligence_queue():
+    place_id = (request.args.get("place_id") or "").strip() or None
+    return jsonify({
+        "success": True,
+        "queue": get_enrichment_queue_status(DB_NAME, place_id=place_id),
+        "api_usage": get_api_availability_summary(DB_NAME),
+    })
+
+
+@app.route("/api/decision-intelligence/batch", methods=["POST"])
+def api_decision_intelligence_batch():
+    data = request.get_json(silent=True) or {}
+    mode = "deep" if str(data.get("mode") or "").strip().lower() == "deep" else "standard"
+    place_ids = [str(p).strip() for p in (data.get("place_ids") or []) if str(p).strip()]
+    try:
+        limit = min(25, max(1, int(data.get("limit") or 10)))
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Parâmetro limit inválido."}), 400
+
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    try:
+        if not place_ids:
+            rows = conn.execute(
+                """SELECT place_id FROM leads
+                   WHERE COALESCE(do_not_contact, 0) = 0
+                     AND status NOT IN ('Descartado', 'Sem Oportunidade')
+                     AND COALESCE(decisores_status, '') != 'completed'
+                   ORDER BY COALESCE(potencial, 0) DESC, data_adicao DESC
+                   LIMIT ?""",
+                (limit,),
+            ).fetchall()
+            place_ids = [r["place_id"] for r in rows]
+        else:
+            place_ids = place_ids[:limit]
+    finally:
+        conn.close()
+
+    enqueued = []
+    blocked_dnc = 0
+    for pid in place_ids:
+        try:
+            job = enqueue_enrichment_job(DB_NAME, pid, mode=mode)
+            if job.get("status") == "blocked_dnc":
+                blocked_dnc += 1
+            else:
+                enqueued.append(job["job_id"])
+        except ValueError:
+            continue
+
+    if enqueued:
+        start_decision_intelligence_worker()
+    return jsonify({
+        "success": True,
+        "enqueued_count": len(enqueued),
+        "blocked_dnc_count": blocked_dnc,
+        "queue": get_enrichment_queue_status(DB_NAME),
+    }), 202
+
+
+@app.route("/api/decision-intelligence/queue/cancel", methods=["POST"])
+def api_decision_intelligence_queue_cancel():
+    cancelled = cancel_enrichment_job(DB_NAME)
+    return jsonify({
+        "success": True,
+        "cancelled": cancelled,
+        "queue": get_enrichment_queue_status(DB_NAME),
+    })
 
 
 @app.route("/leads/<path:place_id>")
@@ -5090,6 +5278,8 @@ remover_whatsapps_invalidos_existentes()
 
 if __name__ == "__main__":
     init_db()
+    if get_enrichment_queue_status(DB_NAME).get("pending", 0) > 0 or get_enrichment_queue_status(DB_NAME).get("running", 0) > 0:
+        start_decision_intelligence_worker()
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=False, threaded=True, use_reloader=False)
 

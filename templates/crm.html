@@ -140,6 +140,9 @@
                 <button id="btn_regen_copys" onclick="iniciarRegeneracaoCopys()" title="Regenerar todas as abordagens e variações para o modelo consultivo" class="gl-rich-btn gl-rich-btn--secondary text-blue-300 border-blue-500/30 text-xs">
                     <i class="fa-solid fa-arrows-rotate text-[#60A5FA]"></i> Regenerar Copys
                 </button>
+                <button id="btn_di_batch" type="button" onclick="iniciarInvestigacaoLote()" title="Investigar decisores e contatos em lote (1 worker simultâneo)" class="gl-rich-btn gl-rich-btn--secondary text-emerald-300 border-emerald-500/30 text-xs">
+                    <i class="fa-solid fa-user-tie text-emerald-400"></i> Investigar Decisores (Lote)
+                </button>
                 {% if available_niches %}
                 <button type="button" onclick="abrirModalExcluirPorNicho()" class="gl-rich-btn gl-rich-btn--secondary text-rose-300 border-rose-500/30 text-xs">
                     <i class="fa-solid fa-layer-group text-rose-400"></i> Excluir por Nicho
@@ -152,6 +155,19 @@
                     <i class="fa-solid fa-file-arrow-down text-slate-400"></i> CSV
                 </a>
             </div>
+        </div>
+
+        <div id="di-batch-status-bar" class="hidden mt-3 rounded-xl border border-[#2A2F38] bg-[#13161B] px-4 py-3 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs">
+            <div class="flex items-center gap-3 min-w-0">
+                <i class="fa-solid fa-circle-notch fa-spin text-[#60A5FA]"></i>
+                <div class="min-w-0">
+                    <strong id="di-batch-title" class="text-white block truncate">Investigação de decisores em segundo plano</strong>
+                    <span id="di-batch-meta" class="text-[11px] text-slate-400 font-mono">Aguardando...</span>
+                </div>
+            </div>
+            <button type="button" onclick="cancelarInvestigacaoLote()" class="gl-rich-btn gl-rich-btn--danger text-xs shrink-0">
+                <i class="fa-solid fa-stop"></i> Cancelar lote
+            </button>
         </div>
 
         <!-- Filtros em Tempo Real (Grid alinhado, sem sobreposição) -->
@@ -1532,4 +1548,62 @@
         </div>
     </div>
 </div>
+<script>
+let diBatchTimer = null;
+
+async function atualizarFilaDecisionIntelligence() {
+    try {
+        const res = await fetch('/api/decision-intelligence/queue');
+        if (!res.ok) return;
+        const data = await res.json();
+        const q = data.queue || {};
+        const bar = document.getElementById('di-batch-status-bar');
+        if (!bar) return;
+        if (q.is_active) {
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+            const cur = q.current_job || {};
+            document.getElementById('di-batch-title').textContent = cur.lead_nome
+                ? `Investigando: ${cur.lead_nome} (${cur.progress_pct || 0}%)`
+                : 'Fila de Inteligência Comercial ativa';
+            document.getElementById('di-batch-meta').textContent =
+                `Em execução: ${q.running || 0} · Pendentes: ${q.pending || 0} · Concluídos: ${q.completed || 0}`;
+            if (!diBatchTimer) diBatchTimer = setInterval(atualizarFilaDecisionIntelligence, 3000);
+        } else {
+            bar.classList.add('hidden');
+            bar.classList.remove('flex');
+            if (diBatchTimer) { clearInterval(diBatchTimer); diBatchTimer = null; }
+        }
+    } catch (_) {}
+}
+
+async function iniciarInvestigacaoLote() {
+    const confirmed = await showAppConfirm({
+        title: 'Investigar decisores em lote?',
+        message: 'Enfileira até 10 leads ainda não investigados (respeitando do_not_contact) para execução sequencial com 1 worker simultâneo.',
+        confirmLabel: 'Iniciar fila'
+    });
+    if (!confirmed) return;
+    const res = await fetch('/api/decision-intelligence/batch', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({limit: 10, mode: 'standard'})
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) return showAppToast(data.error || 'Falha ao iniciar lote.', 'error');
+    showAppToast(`${data.enqueued_count || 0} lead(s) enfileirados para investigação.`);
+    atualizarFilaDecisionIntelligence();
+}
+
+async function cancelarInvestigacaoLote() {
+    const res = await fetch('/api/decision-intelligence/queue/cancel', {method: 'POST'});
+    const data = await res.json();
+    if (data.success) {
+        showAppToast(`Fila cancelada (${data.cancelled || 0} job(s) interrompidos).`);
+        atualizarFilaDecisionIntelligence();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', atualizarFilaDecisionIntelligence);
+</script>
 {% endblock %}

@@ -32,6 +32,17 @@
         </div>
     </div>
 
+    <div class="mt-5 flex flex-wrap items-center gap-2 border-b border-[#2A2F38] pb-3" role="tablist" aria-label="Seções do lead">
+        <button type="button" role="tab" id="lead-tab-btn-abordagem" data-lead-tab="abordagem" aria-selected="true" onclick="switchLeadTab('abordagem')" class="rounded-xl border border-[#60A5FA] bg-[#1c2736] px-4 py-2 text-xs font-bold text-white transition-colors inline-flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane text-[#60A5FA]"></i> Abordagem &amp; Estúdio
+        </button>
+        <button type="button" role="tab" id="lead-tab-btn-inteligencia" data-lead-tab="inteligencia" aria-selected="false" onclick="switchLeadTab('inteligencia')" class="rounded-xl border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-4 py-2 text-xs font-bold text-slate-300 transition-colors inline-flex items-center gap-2">
+            <i class="fa-solid fa-user-tie text-[#60A5FA]"></i> Inteligência Comercial
+            <span id="di-tab-badge" class="rounded-full bg-[#13161B] border border-[#2A2F38] px-2 py-0.5 text-[10px] font-mono text-slate-300">{{ lead.decisores_status or 'novo' }}</span>
+        </button>
+    </div>
+
+    <div id="lead-tab-panel-abordagem">
     <div class="approach-selector" role="group" aria-label="Escolha a abordagem">
         <button type="button" data-approach="text" aria-pressed="true" onclick="selectApproach('text')"><strong>Só mensagem</strong><span>Edite e abra o contato. Não precisa gerar imagem.</span></button>
         <button type="button" data-approach="image" aria-pressed="false" onclick="selectApproach('image')"><strong>Mensagem + imagem</strong><span>Prepare a prévia, revise e baixe para anexar.</span></button>
@@ -427,6 +438,129 @@
             </div>
         </div>
     </section>
+    </div>
+
+    <!-- ABA: INTELIGÊNCIA COMERCIAL B2B -->
+    <section id="lead-tab-panel-inteligencia" hidden class="mt-5 space-y-5" aria-labelledby="lead-tab-btn-inteligencia">
+        <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                    <h2 class="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+                        <i class="fa-solid fa-sitemap text-[#60A5FA]"></i> Mapeamento de Decisores e Contatos Profissionais
+                    </h2>
+                    <p class="mt-1 text-xs text-slate-400">Investigação em segundo plano via LinkedIn público, CNPJ/QSA, pesquisa web, site institucional e validação seletiva por evidências.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-di-investigar" onclick="startDecisionInvestigation('standard')" {% if lead.do_not_contact %}disabled{% endif %} class="gl-rich-btn gl-rich-btn--primary text-xs disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-magnifying-glass"></i> Investigar decisores
+                    </button>
+                    <button type="button" id="btn-di-aprofundar" onclick="startDecisionInvestigation('deep')" {% if lead.do_not_contact %}disabled{% endif %} class="gl-rich-btn gl-rich-btn--secondary text-xs disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-layer-group text-[#60A5FA]"></i> Aprofundar investigação
+                    </button>
+                    <button type="button" id="btn-di-cancelar" onclick="cancelDecisionInvestigation()" hidden class="gl-rich-btn gl-rich-btn--danger text-xs">
+                        <i class="fa-solid fa-stop"></i> Cancelar
+                    </button>
+                </div>
+            </div>
+
+            {% if lead.do_not_contact %}
+            <div class="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs font-bold text-rose-200 flex items-center gap-2">
+                <i class="fa-solid fa-ban text-rose-400"></i> Lead marcado como Não Contatar (LGPD / do_not_contact). Investigações e canais de contato estão bloqueados.
+            </div>
+            {% endif %}
+
+            <div id="di-progress-box" hidden class="mt-4 rounded-xl border border-[#2A2F38] bg-[#13161B] p-4">
+                <div class="flex items-center justify-between text-xs mb-2">
+                    <span id="di-progress-label" class="font-bold text-slate-200">Aguardando na fila...</span>
+                    <span id="di-progress-pct" class="font-mono text-[#60A5FA]">0%</span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-[#20242B] overflow-hidden">
+                    <div id="di-progress-bar" class="h-full bg-[#60A5FA] transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="di-progress-meta" class="mt-2 text-[11px] text-slate-400"></p>
+            </div>
+
+            <div id="di-company-meta" class="mt-4 grid gap-3 sm:grid-cols-3 text-xs"></div>
+        </div>
+
+        <div id="di-loading-state" class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-6 text-center text-xs text-slate-400">
+            <i class="fa-solid fa-circle-notch fa-spin text-[#60A5FA] mr-2"></i> Carregando dados de Inteligência Comercial...
+        </div>
+
+        <div id="di-error-state" hidden class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-200"></div>
+
+        <div id="di-content-grid" hidden class="space-y-5">
+            <!-- Possíveis Duplicidades para Revisão Manual -->
+            <div id="di-duplicates-box" hidden class="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-2">
+                        <i class="fa-solid fa-code-merge"></i> Possíveis Duplicidades para Revisão Manual
+                    </h3>
+                    <span class="text-[11px] text-amber-200/80">Homônimos não são fundidos automaticamente</span>
+                </div>
+                <div id="di-duplicates-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Decisores Identificados -->
+            <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
+                <div class="flex items-center justify-between pb-3 border-b border-[#2A2F38]">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2">
+                        <i class="fa-solid fa-users text-[#60A5FA]"></i> Decisores Identificados
+                    </h3>
+                    <span id="di-dms-count" class="text-[11px] font-mono text-slate-400">0 registros</span>
+                </div>
+                <div id="di-dms-list" class="mt-3 space-y-2.5"></div>
+            </div>
+
+            <!-- Contatos Separados por Categoria -->
+            <div class="grid gap-4 lg:grid-cols-2">
+                <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-emerald-300 pb-3 border-b border-[#2A2F38] flex items-center gap-2">
+                        <i class="fa-solid fa-user-check"></i> Contatos Diretos do Decisor
+                    </h3>
+                    <div id="di-contacts-direct" class="mt-3 space-y-2 text-xs"></div>
+                </div>
+                <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-[#60A5FA] pb-3 border-b border-[#2A2F38] flex items-center gap-2">
+                        <i class="fa-brands fa-linkedin"></i> Perfis Profissionais
+                    </h3>
+                    <div id="di-contacts-profiles" class="mt-3 space-y-2 text-xs"></div>
+                </div>
+                <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-200 pb-3 border-b border-[#2A2F38] flex items-center gap-2">
+                        <i class="fa-solid fa-building"></i> Contatos Institucionais (Recepção / Contabilidade / Redes)
+                    </h3>
+                    <div id="di-contacts-institutional" class="mt-3 space-y-2 text-xs"></div>
+                </div>
+                <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-300 pb-3 border-b border-[#2A2F38] flex items-center gap-2">
+                        <i class="fa-brands fa-whatsapp"></i> Contatos Alternativos (WhatsApp Comercial / Telefone)
+                    </h3>
+                    <div id="di-contacts-alternative" class="mt-3 space-y-2 text-xs"></div>
+                </div>
+            </div>
+
+            <!-- Evidências Rastreáveis e Consumo de APIs -->
+            <div class="grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
+                <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
+                    <div class="flex items-center justify-between pb-3 border-b border-[#2A2F38]">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2">
+                            <i class="fa-solid fa-file-lines text-[#60A5FA]"></i> Evidências e Fontes Rastreáveis
+                        </h3>
+                        <span id="di-evidences-count" class="text-[11px] font-mono text-slate-400">0</span>
+                    </div>
+                    <div id="di-evidences-list" class="mt-3 space-y-2 max-h-96 overflow-y-auto pr-1 text-xs"></div>
+                </div>
+
+                <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-white pb-3 border-b border-[#2A2F38] flex items-center gap-2">
+                        <i class="fa-solid fa-gauge-high text-[#60A5FA]"></i> Consumo e Disponibilidade das APIs
+                    </h3>
+                    <div id="di-api-usage" class="mt-3 space-y-2.5 text-xs"></div>
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
 {% endblock %}
 
@@ -769,5 +903,330 @@ async function toggleDoNotContact() {
 
 if (activeMode) selectPitch(activeMode);
 document.querySelectorAll('a[href="#visual-approach"]').forEach(link => link.addEventListener('click', () => selectApproach('image')));
+
+let diPollTimer = null;
+const isLeadBlockedDnc = {{ 'true' if lead.do_not_contact else 'false' }};
+
+function escapeHtml(val) {
+    return String(val ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function safeHref(url) {
+    const raw = String(url || '').trim();
+    if (/^https?:\/\//i.test(raw) || /^mailto:/i.test(raw) || /^tel:/i.test(raw)) return raw;
+    return '#';
+}
+
+function switchLeadTab(tab) {
+    const isInt = tab === 'inteligencia';
+    const panelAbord = document.getElementById('lead-tab-panel-abordagem');
+    const panelInt = document.getElementById('lead-tab-panel-inteligencia');
+    const btnAbord = document.getElementById('lead-tab-btn-abordagem');
+    const btnInt = document.getElementById('lead-tab-btn-inteligencia');
+    if (panelAbord) panelAbord.hidden = isInt;
+    if (panelInt) panelInt.hidden = !isInt;
+
+    if (btnAbord) {
+        btnAbord.setAttribute('aria-selected', String(!isInt));
+        btnAbord.classList.toggle('border-[#60A5FA]', !isInt);
+        btnAbord.classList.toggle('bg-[#1c2736]', !isInt);
+        btnAbord.classList.toggle('text-white', !isInt);
+        btnAbord.classList.toggle('border-[#2A2F38]', isInt);
+        btnAbord.classList.toggle('bg-[#181B20]', isInt);
+        btnAbord.classList.toggle('text-slate-300', isInt);
+    }
+    if (btnInt) {
+        btnInt.setAttribute('aria-selected', String(isInt));
+        btnInt.classList.toggle('border-[#60A5FA]', isInt);
+        btnInt.classList.toggle('bg-[#1c2736]', isInt);
+        btnInt.classList.toggle('text-white', isInt);
+        btnInt.classList.toggle('border-[#2A2F38]', !isInt);
+        btnInt.classList.toggle('bg-[#181B20]', !isInt);
+        btnInt.classList.toggle('text-slate-300', !isInt);
+    }
+    if (isInt) loadDecisionIntelligence();
+}
+
+function statusBadgeClass(status) {
+    if (status === 'CONFIRMADO') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    if (status === 'PROVAVEL') return 'bg-blue-500/15 text-blue-300 border-blue-500/30';
+    if (status === 'CANDIDATO') return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+    return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+}
+
+function renderContactList(containerId, items, emptyText) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (!items || !items.length) {
+        el.innerHTML = `<div class="rounded-xl border border-dashed border-[#2A2F38] p-4 text-center text-slate-500">${escapeHtml(emptyText)}</div>`;
+        return;
+    }
+    el.innerHTML = items.map(c => {
+        const val = String(c.contact_value || '');
+        const ctype = String(c.contact_type || '');
+        const owner = c.decision_maker_name ? `<span class="text-[10px] text-slate-400"> · ${escapeHtml(c.decision_maker_name)}</span>` : '';
+        let openUrl = '';
+        let openLabel = 'Abrir';
+        if (!isLeadBlockedDnc) {
+            if (ctype === 'email') { openUrl = `mailto:${encodeURIComponent(val)}`; openLabel = 'E-mail'; }
+            else if (ctype === 'linkedin' || ctype === 'instagram' || ctype === 'facebook') { openUrl = safeHref(val); openLabel = 'Perfil'; }
+            else if (ctype === 'whatsapp') {
+                const digits = val.replace(/\D/g, '');
+                openUrl = val.startsWith('http') ? safeHref(val) : (digits ? `https://wa.me/${digits}` : '');
+                openLabel = 'WhatsApp';
+            } else if (ctype === 'phone') {
+                openUrl = `tel:${val.replace(/[^+\d]/g, '')}`;
+                openLabel = 'Ligar';
+            }
+        }
+        return `
+            <div class="flex items-center justify-between gap-2 rounded-xl border border-[#2A2F38] bg-[#13161B] p-2.5 overflow-hidden">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-semibold text-slate-200 truncate max-w-[165px] sm:max-w-[230px]" title="${escapeHtml(val)}">${escapeHtml(val)}</span>
+                        ${owner}
+                    </div>
+                    <div class="mt-0.5 text-[10px] text-slate-400 font-mono">
+                        ${escapeHtml(c.contact_role || 'nao_classificado')} · conf. ${Number(c.contact_confidence || 0)}% · ${escapeHtml(c.validation_status || 'NAO_VERIFICADO')}
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="copyDiText(this.dataset.copyVal)" data-copy-val="${escapeHtml(val)}" class="rounded-lg border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2 py-1 text-[11px] font-bold text-slate-300" title="Copiar contato">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                    ${openUrl && openUrl !== '#' ? `<a href="${escapeHtml(openUrl)}" target="_blank" rel="noopener" class="rounded-lg border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2.5 py-1 text-[11px] font-bold text-[#60A5FA]">${escapeHtml(openLabel)}</a>` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function copyDiText(text) {
+    if (!text) return;
+    if (await copyAppText(text)) showAppToast('Contato copiado.');
+}
+
+async function resolveDuplicateManual(keepId, otherId, action) {
+    const res = await fetch(`/api/leads/${encodeURIComponent(placeId)}/decision-intelligence/duplicates/resolve`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({keep_id: keepId, other_id: otherId, action})
+    });
+    const data = await res.json();
+    if (!data.success) return showAppToast(data.error || 'Falha ao revisar duplicidade.', 'error');
+    showAppToast(action === 'merge' ? 'Registros unificados manualmente.' : 'Homônimos mantidos separados.');
+    loadDecisionIntelligence();
+}
+
+function renderDecisionIntelligence(data) {
+    document.getElementById('di-loading-state').hidden = true;
+    document.getElementById('di-error-state').hidden = true;
+    document.getElementById('di-content-grid').hidden = false;
+
+    const leadInfo = data.lead || {};
+    const dms = data.decision_makers || [];
+    const badge = document.getElementById('di-tab-badge');
+    const job = data.job;
+
+    if (badge) {
+        if (job && (job.status === 'pending' || job.status === 'running')) badge.textContent = 'Em fila';
+        else badge.textContent = `${dms.length} ${dms.length === 1 ? 'decisor' : 'decisores'}`;
+    }
+
+    // Metadados empresariais
+    const metaBox = document.getElementById('di-company-meta');
+    if (metaBox) {
+        metaBox.innerHTML = `
+            <div class="rounded-xl border border-[#2A2F38] bg-[#13161B] p-3"><span class="text-[10px] uppercase text-slate-400 block">CNPJ</span><strong class="text-white font-mono">${escapeHtml(leadInfo.cnpj || 'Não identificado')}</strong></div>
+            <div class="rounded-xl border border-[#2A2F38] bg-[#13161B] p-3"><span class="text-[10px] uppercase text-slate-400 block">Razão Social</span><strong class="text-white truncate block">${escapeHtml(leadInfo.razao_social || 'Não identificada')}</strong></div>
+            <div class="rounded-xl border border-[#2A2F38] bg-[#13161B] p-3"><span class="text-[10px] uppercase text-slate-400 block">Porte / Status</span><strong class="text-white">${escapeHtml(leadInfo.porte || '—')} · ${escapeHtml(leadInfo.decisores_status || 'pendente')}</strong></div>
+        `;
+    }
+
+    // Progresso e botões da fila
+    const progBox = document.getElementById('di-progress-box');
+    const btnInv = document.getElementById('btn-di-investigar');
+    const btnDeep = document.getElementById('btn-di-aprofundar');
+    const btnCancel = document.getElementById('btn-di-cancelar');
+    const isRunning = Boolean(job && (job.status === 'pending' || job.status === 'running'));
+    if (btnInv) btnInv.disabled = isLeadBlockedDnc || isRunning;
+    if (btnDeep) btnDeep.disabled = isLeadBlockedDnc || isRunning;
+    if (btnCancel) btnCancel.hidden = !isRunning;
+
+    if (job) {
+        progBox.hidden = false;
+        const stageNames = {
+            init: 'Iniciando fila', linkedin: 'Consultando perfis públicos LinkedIn',
+            cnpj_qsa: 'Validando CNPJ e QSA', web_search: 'Cruzamento recursivo na web',
+            site: 'Analisando site institucional', social: 'Verificando redes complementares',
+            whatsapp: 'Avaliando alternativa comercial', gemini: 'Cruzamento seletivo de evidências',
+            done: 'Investigação concluída'
+        };
+        const pct = job.status === 'completed' ? 100 : Number(job.progress_pct || 0);
+        document.getElementById('di-progress-pct').textContent = `${pct}%`;
+        document.getElementById('di-progress-bar').style.width = `${pct}%`;
+        if (job.status === 'completed') {
+            document.getElementById('di-progress-label').textContent = 'Investigação concluída';
+            document.getElementById('di-progress-meta').textContent = `Modo: ${job.mode || 'standard'} · Atualizado em ${job.finished_at || job.updated_at || ''}`;
+        } else if (job.status === 'failed' || job.status === 'cancelled' || job.status === 'blocked_dnc') {
+            document.getElementById('di-progress-label').textContent = job.status === 'cancelled' ? 'Investigação cancelada' : 'Investigação interrompida';
+            document.getElementById('di-progress-meta').textContent = job.last_error || '';
+        } else {
+            document.getElementById('di-progress-label').textContent = job.status === 'pending'
+                ? 'Na fila (1 worker simultâneo)...'
+                : (stageNames[job.current_stage] || `Etapa: ${job.current_stage}`);
+            document.getElementById('di-progress-meta').textContent = `Tentativa ${Number(job.attempts || 0) + 1}/${job.max_attempts || 3}${job.last_error ? ' · ' + job.last_error : ''}`;
+        }
+    } else {
+        progBox.hidden = true;
+    }
+
+    // Duplicidades para revisão manual
+    const dups = data.potential_duplicates || [];
+    const dupBox = document.getElementById('di-duplicates-box');
+    const dupList = document.getElementById('di-duplicates-list');
+    dupBox.hidden = dups.length === 0;
+    dupList.innerHTML = dups.map(g => {
+        const a = g.items[0], b = g.items[1];
+        return `
+            <div class="rounded-xl border border-amber-500/20 bg-[#13161B] p-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs">
+                <div>
+                    <strong class="text-white">${escapeHtml(a.full_name)}</strong> (${escapeHtml(a.validation_status)}) e
+                    <strong class="text-white">${escapeHtml(b.full_name)}</strong> (${escapeHtml(b.validation_status)})
+                    <span class="block text-[11px] text-slate-400">Possível mesma pessoa ou homônimo entre fontes distintas.</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="resolveDuplicateManual(${a.id}, ${b.id}, 'merge')" class="rounded-lg border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-[11px] font-bold text-blue-300">Unificar</button>
+                    <button type="button" onclick="resolveDuplicateManual(${a.id}, ${b.id}, 'keep_both')" class="rounded-lg border border-[#2A2F38] bg-[#181B20] px-2.5 py-1 text-[11px] font-bold text-slate-300">Manter separados</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    // Decisores
+    document.getElementById('di-dms-count').textContent = `${dms.length} ${dms.length === 1 ? 'registro' : 'registros'}`;
+    const dmsList = document.getElementById('di-dms-list');
+    if (!dms.length) {
+        dmsList.innerHTML = '<div class="rounded-xl border border-dashed border-[#2A2F38] p-6 text-center text-xs text-slate-400">Nenhum decisor identificado até o momento. Clique em <strong>Investigar decisores</strong> para iniciar.</div>';
+    } else {
+        dmsList.innerHTML = dms.map(d => `
+            <article class="rounded-xl border border-[#2A2F38] bg-[#13161B] p-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <strong class="text-sm font-bold text-white">${escapeHtml(d.full_name)}</strong>
+                        <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusBadgeClass(d.validation_status)}">${escapeHtml(d.validation_status)}</span>
+                        <span class="rounded-full border border-[#2A2F38] bg-[#181B20] px-2 py-0.5 text-[10px] font-mono text-slate-300">${escapeHtml(d.role_category || 'nao_classificado')}</span>
+                    </div>
+                    ${d.role_title ? `<p class="mt-1 text-xs text-slate-400">${escapeHtml(d.role_title)}</p>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-300 shrink-0">
+                    <span title="Poder decisório">Poder: <strong class="text-white">${Number(d.decision_power || 0)}</strong></span>
+                    <span title="Confiança de identidade">Identidade: <strong class="text-white">${Number(d.identity_confidence || 0)}%</strong></span>
+                    <span title="Confiança de vínculo empresarial">Vínculo: <strong class="text-white">${Number(d.company_link_confidence || 0)}%</strong></span>
+                </div>
+            </article>
+        `).join('');
+    }
+
+    // Contatos separados
+    const cg = data.contacts_grouped || {};
+    renderContactList('di-contacts-direct', cg.direct, 'Nenhum contato direto confirmado do decisor.');
+    renderContactList('di-contacts-profiles', cg.professional_profiles, 'Nenhum perfil profissional (LinkedIn) vinculado.');
+    renderContactList('di-contacts-institutional', cg.institutional, 'Nenhum contato institucional registrado.');
+    renderContactList('di-contacts-alternative', cg.alternative, 'Nenhum contato alternativo registrado.');
+
+    // Evidências clicáveis
+    const evs = data.evidences || [];
+    document.getElementById('di-evidences-count').textContent = `${evs.length} ${evs.length === 1 ? 'evidência' : 'evidências'}`;
+    const evList = document.getElementById('di-evidences-list');
+    if (!evs.length) {
+        evList.innerHTML = '<div class="rounded-xl border border-dashed border-[#2A2F38] p-5 text-center text-slate-500">Sem evidências coletadas ainda.</div>';
+    } else {
+        evList.innerHTML = evs.map(ev => {
+            const url = safeHref(ev.source_url);
+            return `
+                <div class="rounded-xl border border-[#2A2F38] bg-[#13161B] p-3">
+                    <div class="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                        <span><strong class="text-slate-200">${escapeHtml(ev.source)}</strong> · ${escapeHtml(ev.evidence_type)} · prio ${Number(ev.source_priority || 6)}</span>
+                        ${url !== '#' ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="text-[#60A5FA] hover:underline inline-flex items-center gap-1">Fonte <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>` : ''}
+                    </div>
+                    <p class="mt-1 text-slate-300 leading-relaxed">${escapeHtml(ev.raw_excerpt || '')}</p>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // APIs
+    const apis = data.api_usage || [];
+    const apiBox = document.getElementById('di-api-usage');
+    apiBox.innerHTML = apis.map(a => {
+        const pct = a.daily_limit ? Math.min(100, Math.round((a.today_requests / a.daily_limit) * 100)) : 0;
+        return `
+            <div class="rounded-xl border border-[#2A2F38] bg-[#13161B] p-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-200">${escapeHtml(a.label)}</span>
+                    <span class="text-[10px] font-bold ${a.available ? 'text-emerald-400' : 'text-rose-400'}">${a.available ? 'Disponível' : (a.configured ? 'Cota atingida' : 'Sem chave')}</span>
+                </div>
+                <div class="mt-1.5 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <span>Hoje: ${a.today_requests}/${a.daily_limit}</span>
+                    <span>Erros: ${a.today_errors}</span>
+                </div>
+                <div class="mt-1 h-1.5 rounded-full bg-[#20242B] overflow-hidden">
+                    <div class="h-full ${a.available ? 'bg-[#60A5FA]' : 'bg-rose-500'}" style="width: ${pct}%"></div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    if (isRunning) {
+        if (!diPollTimer) diPollTimer = setInterval(loadDecisionIntelligence, 2000);
+    } else if (diPollTimer) {
+        clearInterval(diPollTimer);
+        diPollTimer = null;
+    }
+}
+
+async function loadDecisionIntelligence() {
+    try {
+        const res = await fetch(`/api/leads/${encodeURIComponent(placeId)}/decision-intelligence`);
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Falha ao carregar dados.');
+        renderDecisionIntelligence(data);
+    } catch (err) {
+        document.getElementById('di-loading-state').hidden = true;
+        const errBox = document.getElementById('di-error-state');
+        errBox.hidden = false;
+        errBox.textContent = err.message || 'Erro ao carregar Inteligência Comercial.';
+    }
+}
+
+async function startDecisionInvestigation(mode) {
+    try {
+        const res = await fetch(`/api/leads/${encodeURIComponent(placeId)}/decision-intelligence/investigate`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mode})
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) return showAppToast(data.error || 'Não foi possível enfileirar investigação.', 'error');
+        showAppToast(mode === 'deep' ? 'Investigação aprofundada adicionada à fila.' : 'Investigação adicionada à fila.');
+        loadDecisionIntelligence();
+    } catch (err) {
+        showAppToast('Erro de conexão ao iniciar investigação.', 'error');
+    }
+}
+
+async function cancelDecisionInvestigation() {
+    const res = await fetch(`/api/leads/${encodeURIComponent(placeId)}/decision-intelligence/cancel`, {method: 'POST'});
+    const data = await res.json();
+    if (data.success) {
+        showAppToast('Investigação cancelada.');
+        loadDecisionIntelligence();
+    }
+}
+
+if (window.location.hash === '#inteligencia-comercial' || new URLSearchParams(window.location.search).get('tab') === 'inteligencia') {
+    switchLeadTab('inteligencia');
+}
 </script>
 {% endblock %}
