@@ -7,6 +7,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import closing
 from dataclasses import dataclass, field
 from itertools import islice
 
@@ -87,6 +88,8 @@ IGNORED_EMAIL_DOMAINS = (
     "wixpress.com", "schema.org", "w3.org", "duckduckgo.com",
 )
 IGNORED_EMAIL_PREFIXES = ("seuemail@", "email@", "nome@", "teste@", "exemplo@")
+OWNER_ROLES = ("proprietario", "socio", "diretor", "administrador")
+EMAIL_PATTERN = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 
 COMPANY_DESCRIPTORS = set("""
     avancada avancado atendimento beleza centro clinica clinicas comercial consultorio
@@ -309,6 +312,26 @@ def email_matches_person(email, person_name, company_name=""):
         return True
     first_tok = person_tokens[0]
     return len(first_tok) >= 4 and first_tok in local_compact
+
+
+def _person_name_parts(name):
+    return [part for part in _norm(name).split() if len(part) >= 3 and part not in NAME_CONNECTORS]
+
+
+def _nominal_email(email, name, company_name):
+    if not email_matches_person(email, name, company_name):
+        return False
+    parts = _person_name_parts(name)
+    local, domain = email.split("@", 1)
+    local = re.sub(r"[^a-z0-9]", "", local)
+    return len(parts) >= 2 and (
+        any(local == parts[0] + surname for surname in parts[1:])
+        or local == "".join(parts)
+        or (local == parts[0] and any(
+            re.fullmatch(r"[a-z]{0,3}" + re.escape(surname), domain.split(".")[0])
+            for surname in parts[1:] if len(surname) >= 5
+        ))
+    )
 
 
 def extract_person_candidates_from_company_name(company_name):
@@ -686,7 +709,8 @@ class DecisionIntelligencePipeline:
         if cached is not None:
             budget.cache_hits += 1
             budget.sources_used.add("cnpj_qsa")
-            return cached, None
+            if cached.get("email") or cached.get("email_checked") or not budget.can_query():
+                return cached, None
 
         if not budget.can_query():
             return None, "budget_exhausted"
@@ -698,7 +722,11 @@ class DecisionIntelligencePipeline:
             ("minhareceita_cnpj", f"https://minhareceita.org/{digits}"),
         )
         errors = []
+        best = cached
+        extra_reads = 0
         for source_name, url in providers:
+            if best and source_name == best["source"]:
+                continue
             ok, _ = source_quota_available(self.db_name, source_name, self.quotas.get(source_name, 100))
             if not ok:
                 errors.append(f"{source_name}:quota_exceeded")
@@ -706,6 +734,10 @@ class DecisionIntelligencePipeline:
             if not budget.can_query():
                 errors.append("budget_exhausted")
                 break
+            if best:
+                if extra_reads >= 2:
+                    break
+                extra_reads += 1
             budget.consume(source_name)
             try:
                 _, body = self._http_get(url, accept="application/json", source=source_name)
@@ -716,11 +748,24 @@ class DecisionIntelligencePipeline:
                     continue
                 normalized = self._normalize_cnpj_payload(source_name, digits, raw, url)
                 record_source_usage(self.db_name, source_name, requests=1, candidates=len(normalized["qsa"]))
-                cache_store(self.db_name, "cnpj_qsa", cache_payload, normalized, ttl_hours=720)
-                return normalized, None
+                if best is None:
+                    best = normalized
+                elif normalized["email"]:
+                    best.update(
+                        email=normalized["email"],
+                        email_source=normalized["source"],
+                        email_source_url=normalized["source_url"],
+                    )
+                if best["email"]:
+                    break
             except Exception as err:
                 record_source_usage(self.db_name, source_name, requests=1, errors=1)
                 errors.append(f"{source_name}:{type(err).__name__}")
+        if best:
+            if extra_reads:
+                best["email_checked"] = True
+            cache_store(self.db_name, "cnpj_qsa", cache_payload, best, ttl_hours=720 if best["email"] else 24)
+            return best, None
         return None, "; ".join(errors) or "cnpj_unavailable"
 
     def _normalize_cnpj_payload(self, source_name, cnpj, raw, url):
@@ -928,23 +973,6 @@ class DecisionIntelligencePipeline:
                 confidence_delta=35,
             )
 
-            if payload.get("email"):
-                em = normalize_email(payload["email"])
-                if em:
-                    role_c, has_ev_c = infer_contact_role_from_email(em)
-                    if is_institutional_email(em) and role_c == "nao_classificado":
-                        role_c, has_ev_c = "institucional", True
-                    c_id = upsert_professional_contact(
-                        self.db_name, place_id, "email", em,
-                        contact_role=role_c, has_role_evidence=has_ev_c, contact_confidence=60,
-                        validation_status="PROVAVEL",
-                    )
-                    add_evidence(
-                        self.db_name, place_id, source=payload["source"], evidence_type="contato",
-                        source_priority=2, source_url=payload["source_url"],
-                        raw_excerpt=f"E-mail cadastrado no CNPJ: {em}", contact_id=c_id,
-                    )
-
             for socio in payload.get("qsa") or []:
                 s_name = str(socio.get("nome") or "").strip()
                 if not s_name or socio.get("pessoa_juridica") or re.search(r"\b(?:ltda|eireli|s a|participacoes)\s*$", _norm(s_name)):
@@ -965,8 +993,36 @@ class DecisionIntelligencePipeline:
                     raw_excerpt=f"QSA: {s_name} ({role_title or 'qualificação não informada'})",
                     confidence_delta=35, decision_maker_id=dm_id,
                 )
-                if role_cat in {"proprietario", "socio", "diretor", "administrador"}:
+                if role_cat in OWNER_ROLES:
                     found_dms.append({"id": dm_id, "name": s_name, "source": "cnpj_qsa"})
+
+            em = normalize_email(payload.get("email"))
+            if em and not any(d in em for d in IGNORED_EMAIL_DOMAINS) and not em.startswith(IGNORED_EMAIL_PREFIXES):
+                email_url = payload.get("email_source_url") or payload["source_url"]
+                role_c, has_ev_c = infer_contact_role_from_email(em)
+                nominal = [
+                    dm for dm in found_dms if _nominal_email(em, dm["name"], lead["nome"])
+                ] if link_conf >= 75 and role_c == "nao_classificado" and email_url else []
+                owner = nominal[0] if len(nominal) == 1 else None
+                if owner:
+                    role_c, has_ev_c = "decisor", True
+                elif role_c == "nao_classificado" and is_company_generic_email(em, lead["nome"]):
+                    role_c, has_ev_c = "institucional", True
+                owner_id = owner["id"] if owner else None
+                c_id = upsert_professional_contact(
+                    self.db_name, place_id, "email", em, decision_maker_id=owner_id,
+                    contact_role=role_c, has_role_evidence=has_ev_c,
+                    contact_confidence=85 if owner else 60,
+                    validation_status="CONFIRMADO" if owner else "PROVAVEL",
+                )
+                excerpt = f"E-mail cadastrado no CNPJ: {em}"
+                if owner:
+                    excerpt += f" | QSA: {owner['name']}"
+                add_evidence(
+                    self.db_name, place_id, source=payload.get("email_source") or payload["source"], evidence_type="contato",
+                    source_priority=2, source_url=email_url,
+                    raw_excerpt=excerpt, decision_maker_id=owner_id, contact_id=c_id,
+                )
             break
         if not examined:
             add_evidence(
@@ -975,73 +1031,116 @@ class DecisionIntelligencePipeline:
             )
         return found_dms
 
-    def _step_recursive_web_search(self, lead, discovered_dms, budget):
+    def _step_recursive_web_search(self, lead, budget):
         place_id = lead["place_id"]
         short_name = _short_company_name(lead["nome"])
-        city, _ = _extract_city_uf(lead.get("bairro") or lead.get("business_address"))
+        city, _ = _lead_city_uf(lead)
         contacts_found = 0
-
-        # Economia adaptativa: se já existe decisor CONFIRMADO e contato direto nominal, evita buscas extras
-        conn = sqlite3.connect(self.db_name)
-        has_confirmed_dm = conn.execute(
-            "SELECT COUNT(*) FROM decision_makers WHERE place_id = ? AND validation_status = 'CONFIRMADO'",
-            (place_id,),
-        ).fetchone()[0] > 0
-        has_direct_email = conn.execute(
-            "SELECT COUNT(*) FROM decision_maker_contacts WHERE place_id = ? AND decision_maker_id IS NOT NULL AND contact_type = 'email' AND contact_confidence >= 70",
-            (place_id,),
-        ).fetchone()[0] > 0
-        conn.close()
-        if has_confirmed_dm and has_direct_email:
-            return 0
-
-        # Recursão 1: cruzar decisores encontrados com empresa para achar contatos diretos (prioriza QSA/LinkedIn)
-        prioritized = sorted(discovered_dms, key=lambda d: 0 if d.get("source") in ("cnpj_qsa", "linkedin") else 1)
-        for dm in prioritized[:2]:
-            if not budget.can_query(recursive=True):
-                break
-            q = f'"{dm["name"]}" "{short_name}" (email OR contato OR whatsapp OR linkedin)'.strip()
-            results, err = self._search_web_public(q, budget, recursive=True)
-            if err:
-                add_evidence(
-                    self.db_name, place_id, source="web_search", evidence_type="contato",
-                    source_priority=3, raw_excerpt=f"Busca recursiva para {dm['name']} inconclusiva: {err}",
-                    decision_maker_id=dm["id"],
+        with closing(sqlite3.connect(self.db_name)) as conn:
+            roles = ",".join("?" for _ in OWNER_ROLES)
+            owners = conn.execute(
+                f"""SELECT d.id, d.full_name FROM decision_makers d
+                    WHERE d.place_id = ? AND d.role_category IN ({roles})
+                      AND d.validation_status IN ('CONFIRMADO', 'PROVAVEL')
+                      AND NOT EXISTS (
+                          SELECT 1 FROM decision_maker_contacts c
+                          JOIN decision_maker_evidence e ON e.contact_id = c.id
+                          WHERE c.decision_maker_id = d.id AND c.contact_role = 'decisor'
+                            AND c.contact_type IN ('email', 'whatsapp')
+                            AND c.validation_status = 'CONFIRMADO'
+                            AND COALESCE(e.source_url, '') != ''
+                      )
+                    ORDER BY (d.validation_status = 'CONFIRMADO') DESC, d.decision_power DESC, d.id
+                    LIMIT ?""",
+                (place_id, *OWNER_ROLES, budget.max_recursive_queries),
+            ).fetchall()
+            known_phones = {
+                row[0] for row in conn.execute(
+                    """SELECT normalized_value FROM decision_maker_contacts
+                       WHERE place_id = ? AND contact_type IN ('phone', 'whatsapp')
+                         AND contact_role != 'decisor'""",
+                    (place_id,),
                 )
-                continue
-            for res in results:
-                blob = f"{res.get('title')} {res.get('snippet')}"
-                lead_domain = website_domain(lead.get("link_inicial") or "")
-                source_domain = website_domain(res.get("url") or "")
-                company_named = bool(re.search(r"\b" + re.escape(_norm(short_name)) + r"\b", _norm(blob)))
-                for raw_em in re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", blob):
-                    em = normalize_email(raw_em)
-                    if not em or any(d in em for d in IGNORED_EMAIL_DOMAINS) or em.startswith(IGNORED_EMAIL_PREFIXES):
-                        continue
-                    inst = is_company_generic_email(em, lead["nome"])
-                    role_c, has_ev_c = infer_contact_role_from_email(em)
-                    is_direct = (
-                        not inst and role_c == "nao_classificado"
-                        and email_matches_person(em, dm["name"], lead["nome"])
-                        and (company_named or (lead_domain and lead_domain == source_domain == em.split("@", 1)[1]))
-                    )
-                    c_role = "institucional" if (inst and role_c == "nao_classificado") else ("decisor" if is_direct else role_c)
-                    c_id = upsert_professional_contact(
-                        self.db_name, place_id, "email", em,
-                        decision_maker_id=dm["id"] if is_direct else None,
-                        contact_role=c_role,
-                        has_role_evidence=True if (inst or is_direct) else has_ev_c,
-                        contact_confidence=75 if is_direct else 60,
-                        validation_status="PROVAVEL",
-                    )
+            }
+        for field in ("telefone", "whatsapp_link"):
+            known_phones.add(assess_phone(lead.get(field))["digits"][-11:])
+
+        url_kind, base_url = classify_lead_url(lead.get("link_inicial"))
+        lead_domain = website_domain(base_url) if url_kind == "own_site" else ""
+        identities = set()
+        for use_company in (True, False):
+            for dm_id, name in owners:
+                if not budget.can_query(recursive=True):
+                    break
+                if dm_id in identities:
+                    continue
+                context = f'"{short_name}"' if use_company else city
+                q = f'"{name}" {context} (email OR whatsapp OR contato)'.strip()
+                results, err = self._search_web_public(q, budget, recursive=True)
+                if err:
                     add_evidence(
                         self.db_name, place_id, source="web_search", evidence_type="contato",
-                        source_priority=3, source_url=res.get("url") or "",
-                        raw_excerpt=blob[:400], decision_maker_id=dm["id"] if is_direct else None, contact_id=c_id,
+                        source_priority=3, raw_excerpt=f"Busca por {name} inconclusiva: {err}",
+                        decision_maker_id=dm_id,
                     )
-                    contacts_found += 1
+                    continue
+                for res in results:
+                    source_url = res.get("url") or ""
+                    if not source_url.startswith(("http://", "https://")):
+                        continue
+                    blob = f"{res.get('title') or ''} {res.get('snippet') or ''}"
+                    normalized = f" {_norm(blob)} "
+                    full_name = " ".join(_person_name_parts(name))
+                    result_words = " ".join(
+                        word for word in _norm(EMAIL_PATTERN.sub(" ", blob)).split() if word not in NAME_CONNECTORS
+                    )
+                    if not full_name or f" {full_name} " not in f" {result_words} ":
+                        continue
+                    official = bool(lead_domain and website_domain(source_url) == lead_domain)
+                    linked = official or any(
+                        f" {term} " in normalized for term in (_norm(short_name), _norm(city)) if term
+                    )
+                    if not linked:
+                        continue
+                    direct = []
+                    for raw_email in EMAIL_PATTERN.findall(blob):
+                        em = normalize_email(raw_email)
+                        if not em or any(d in em for d in IGNORED_EMAIL_DOMAINS) or em.startswith(IGNORED_EMAIL_PREFIXES):
+                            continue
+                        if infer_contact_role_from_email(em)[0] == "nao_classificado" and (
+                            _nominal_email(em, name, lead["nome"])
+                            or (official and em.split("@", 1)[1] == lead_domain
+                                and em.split("@", 1)[0] == full_name.split()[0]
+                                and not is_company_generic_email(em, lead["nome"]))
+                        ):
+                            direct.append(("email", em))
 
-        # Recursão 2: contatos administrativos/contabilidade da empresa
+                    if official:
+                        # A personal line must be explicitly labeled, not merely listed on a team page.
+                        phone = re.search(
+                            r"\bwhatsapp (?:direto|pessoal|profissional) (?:de |do |da )?"
+                            + re.escape(_norm(name)) + r" (\d(?:[ 0-9]{8,17})\d)\b",
+                            normalized,
+                        )
+                        if phone:
+                            assessed = assess_phone(phone[1])
+                            if assessed["mobile"] and assessed["digits"][-11:] not in known_phones:
+                                direct.append(("whatsapp", assessed["digits"]))
+
+                    for contact_type, value in dict.fromkeys(direct):
+                        c_id = upsert_professional_contact(
+                            self.db_name, place_id, contact_type, value, decision_maker_id=dm_id,
+                            contact_role="decisor", has_role_evidence=True, contact_confidence=80,
+                            validation_status="PROVAVEL",
+                        )
+                        add_evidence(
+                            self.db_name, place_id, source="web_search", evidence_type="contato",
+                            source_priority=3, source_url=source_url, raw_excerpt=blob[:400],
+                            decision_maker_id=dm_id, contact_id=c_id,
+                        )
+                        identities.add(dm_id)
+                        contacts_found += 1
+
         if budget.can_query(recursive=True):
             q_emp = f'"{short_name}" {city} (email OR contato OR contabilidade OR financeiro)'.strip()
             results, _ = self._search_web_public(q_emp, budget, recursive=True)
@@ -1320,7 +1419,7 @@ class DecisionIntelligencePipeline:
                     discovered_dms.extend(self._step_cnpj_qsa(lead, seed_cnpjs, budget, cnpj_queries=strategy["cnpj_queries"]))
                 elif stage_name == "social_web":
                     _checkpoint("web_search", {"dms": len(discovered_dms)})
-                    self._step_recursive_web_search(lead, discovered_dms, budget)
+                    self._step_recursive_web_search(lead, budget)
 
             if is_job_cancelled(self.db_name, job_id):
                 return _cancelled_result()

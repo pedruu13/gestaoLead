@@ -3,10 +3,12 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import app as gestao_app
 from decision_intelligence import (
     DecisionIntelligencePipeline,
+    QueryBudget,
     classify_lead_url,
     extract_person_candidates_from_company_name,
     extract_valid_cnpjs,
@@ -19,6 +21,7 @@ from search_providers import (
     SerperSearchProvider,
     TavilySearchProvider,
 )
+from decision_intelligence_schema import upsert_decision_maker, upsert_professional_contact, add_evidence
 
 
 class TestDecisionIntelligencePhase2(unittest.TestCase):
@@ -99,8 +102,6 @@ class TestDecisionIntelligencePhase2(unittest.TestCase):
         self.assertGreaterEqual(confidence, 75)
 
     def test_generic_listing_name_does_not_search_linkedin(self):
-        from decision_intelligence import QueryBudget
-
         def unexpected_fetch(url):
             self.fail(f"Unexpected external lookup for a generic name: {url}")
 
@@ -130,7 +131,7 @@ class TestDecisionIntelligencePhase2(unittest.TestCase):
             if "duckduckgo.com" in url and "linkedin.com" in url:
                 return 200, """<div class="result"><a class="result__a" href="https://www.linkedin.com/in/roberto-almeida-odonto">Roberto Almeida - Sócio Diretor - Clínica Alfa</a><div class="result__snippet">Sócio na Clínica Alfa em São Paulo</div></div>"""
             if "duckduckgo.com" in url and "Roberto" in url:
-                return 200, """<div class="result"><a class="result__a" href="https://clinicaalfa.com.br/equipe">Equipe Clínica Alfa</a><div class="result__snippet">roberto@clinicaalfa.com.br - Diretoria</div></div>"""
+                return 200, """<div class="result"><a class="result__a" href="https://clinicaalfa.com.br/equipe">Equipe Clínica Alfa</a><div class="result__snippet">Roberto Almeida - roberto@clinicaalfa.com.br - Diretoria</div></div>"""
             return 200, "<html><body></body></html>"
 
         pipeline = DecisionIntelligencePipeline(self.db_path, http_fetch=fake_fetch)
@@ -160,6 +161,100 @@ class TestDecisionIntelligencePhase2(unittest.TestCase):
         finally:
             di_mod._safe_public_url = orig_safe
         self.assertGreater(res_cached["cache_hits"], 0)
+
+    def test_qsa_links_only_a_nominal_email_to_the_matching_partner(self):
+        lead = {"place_id": "p_full", "nome": "Clínica Alfa Odontologia", "bairro": "São Paulo - SP"}
+        payload = {
+            "razao_social": "Clínica Alfa Odontologia Ltda", "municipio": "São Paulo",
+            "source": "cnpjws_cnpj", "source_url": "https://publica.cnpj.ws/cnpj/00000000000191",
+            "qsa": [
+                {"nome": "Laura Beatriz Medeiros", "qualificacao": "Sócia-Administradora"},
+                {"nome": "Roberto Almeida", "qualificacao": "Sócio"},
+            ],
+        }
+        pipeline = DecisionIntelligencePipeline(self.db_path)
+        for email in ("laura@lmedeiros.com.br", "laura@contabilidade.com.br", "consultorioalfa@gmail.com"):
+            with patch.object(pipeline, "_fetch_cnpj_data", return_value=({**payload, "email": email}, None)):
+                pipeline._step_cnpj_qsa(lead, ["00000000000191"], QueryBudget())
+        with sqlite3.connect(self.db_path) as conn:
+            contacts = conn.execute(
+                """SELECT c.contact_value, d.full_name, e.source_url FROM decision_maker_contacts c
+                   JOIN decision_makers d ON d.id = c.decision_maker_id
+                   JOIN decision_maker_evidence e ON e.contact_id = c.id WHERE c.contact_role = 'decisor'"""
+            ).fetchall()
+        conn.close()
+        self.assertEqual(contacts, [("laura@lmedeiros.com.br", "Laura Beatriz Medeiros", payload["source_url"])])
+
+    def test_cnpj_source_without_email_is_supplemented_and_cached(self):
+        pipeline = DecisionIntelligencePipeline(self.db_path)
+        registry = {"razao_social": "Clínica Alfa", "qsa": [{"nome_socio": "Laura Medeiros"}]}
+        secondary = {"nome": "Clínica Alfa", "email": "laura@lmedeiros.com.br"}
+        with patch.object(pipeline, "_http_get", side_effect=[
+            (200, json.dumps(registry)), (200, json.dumps(secondary)),
+        ]) as fetch:
+            data, error = pipeline._fetch_cnpj_data("00000000000191", QueryBudget(max_queries=2))
+            cached, _ = pipeline._fetch_cnpj_data("00000000000191", QueryBudget(max_queries=0))
+        self.assertIsNone(error)
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(data, cached)
+        self.assertEqual(data["qsa"][0]["nome"], "Laura Medeiros")
+        self.assertEqual(data["source"], "brasilapi_cnpj")
+        self.assertEqual(data["email"], secondary["email"])
+        self.assertEqual(data["email_source_url"], "https://receitaws.com.br/v1/cnpj/00000000000191")
+
+    def test_searches_other_partner_and_rejects_unattributed_channels(self):
+        first = upsert_decision_maker(
+            self.db_path, "p_full", "Roberto Almeida", role_category="socio",
+            has_role_evidence=True, validation_status="CONFIRMADO",
+        )
+        second = upsert_decision_maker(
+            self.db_path, "p_full", "Laura Medeiros", role_category="socio",
+            has_role_evidence=True, validation_status="CONFIRMADO",
+        )
+        contact = upsert_professional_contact(
+            self.db_path, "p_full", "email", "roberto@clinicaalfa.com.br",
+            decision_maker_id=first, contact_role="decisor", has_role_evidence=True,
+            validation_status="CONFIRMADO",
+        )
+        add_evidence(self.db_path, "p_full", source="site_institucional", evidence_type="contato",
+                     source_url="https://clinicaalfa.com.br/equipe", decision_maker_id=first, contact_id=contact)
+        lead = {
+            "place_id": "p_full", "nome": "Clínica Alfa Odontologia", "bairro": "São Paulo - SP",
+            "link_inicial": "https://clinicaalfa.com.br", "telefone": "(11) 97856-3681",
+        }
+        queries = []
+
+        def search(query, budget, recursive=False):
+            queries.append(query)
+            budget.consume("web_search", recursive=recursive)
+            if '"Clínica Alfa Odontologia"' in query:
+                return [], None
+            return [
+                {"url": "https://clinicaalfa.com.br/equipe", "title": "Laura Medeiros",
+                 "snippet": "WhatsApp direto de Laura Medeiros: (11) 97856-3681"},
+                {"url": "https://clinicaalfa.com.br/laura", "title": "Laura Medeiros",
+                 "snippet": "WhatsApp direto de Laura Medeiros: (11) 96785-4321"},
+                {"url": "https://outro.test/fone", "title": "Laura Medeiros",
+                 "snippet": "WhatsApp direto de Laura Medeiros: (11) 96782-4321 - São Paulo"},
+                {"url": "https://perfil.test/dentista", "title": "Laura Medeiros - dentista em São Paulo",
+                 "snippet": "laura.medeiros@perfil.test / contato@perfil.test"},
+                {"url": "https://perfil.test/terceiro", "title": "Laura Rodrigues - dentista em São Paulo",
+                 "snippet": "laura.medeiros@outro.test"},
+            ], None
+
+        pipeline = DecisionIntelligencePipeline(self.db_path)
+        with patch.object(pipeline, "_search_web_public", side_effect=search):
+            pipeline._step_recursive_web_search(lead, QueryBudget(max_recursive_queries=2))
+        self.assertEqual(len(queries), 2)
+        self.assertTrue(all('"Laura Medeiros"' in q for q in queries))
+        self.assertIn("São Paulo", queries[1])
+        with sqlite3.connect(self.db_path) as conn:
+            contacts = conn.execute(
+                "SELECT contact_type, contact_value FROM decision_maker_contacts WHERE decision_maker_id = ?",
+                (second,),
+            ).fetchall()
+        conn.close()
+        self.assertCountEqual(contacts, [("whatsapp", "5511967854321"), ("email", "laura.medeiros@perfil.test")])
 
     def test_no_site_no_linkedin_uses_whatsapp_fallback_and_handles_block(self):
         def blocked_fetch(url):
