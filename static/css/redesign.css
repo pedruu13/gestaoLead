@@ -545,6 +545,33 @@
         display: none !important;
     }
 
+    .gl-topbar {
+        gap: 8px;
+        padding-inline: 16px;
+    }
+
+    .gl-page-heading {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .gl-page-heading > span,
+    .gl-page-heading > i {
+        display: none;
+    }
+
+    .gl-page-heading strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .gl-topbar-actions,
+    .gl-global-search,
+    .gl-menu-button {
+        flex-shrink: 0;
+    }
+
     .gl-main {
         padding: 16px 16px 36px;
     }
