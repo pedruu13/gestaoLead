@@ -8,6 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from itertools import islice
 
 from bs4 import BeautifulSoup
 
@@ -87,6 +88,16 @@ IGNORED_EMAIL_DOMAINS = (
 )
 IGNORED_EMAIL_PREFIXES = ("seuemail@", "email@", "nome@", "teste@", "exemplo@")
 
+COMPANY_DESCRIPTORS = set("""
+    avancada avancado atendimento beleza centro clinica clinicas comercial consultorio
+    cuidados dental dentaria dentario dente dentista dentistas depilacao distribuidora
+    empresa especialidades especializada especializadas especialista espaco estetica
+    esteticas facial faciais harmonizacao laser mais odontologia odontologica
+    odontologico saude servico servicos sorriso unidade
+""".split())
+ADDRESS_WORDS = {"r", "rua", "av", "avenida", "estrada", "travessa", "praca", "rodovia", "alameda",
+                 "de", "da", "das", "do", "dos", "dr", "dra", "doutor", "doutora"}
+
 
 def _norm(value):
     text = unicodedata.normalize("NFKD", str(value or ""))
@@ -108,6 +119,30 @@ def _extract_city_uf(bairro_or_addr):
         return m.group(1).strip(), m.group(2).upper()
     parts = [p.strip() for p in re.split(r"[,|-]+", text) if p.strip()]
     return (parts[0] if parts else ""), ""
+
+
+def _company_tokens(name):
+    return {token for token in _norm(_short_company_name(name)).split()
+            if len(token) >= 3 and token not in COMPANY_DESCRIPTORS and token not in ADDRESS_WORDS}
+
+
+def _lead_city_uf(lead):
+    address_city, address_uf = _extract_city_uf(lead.get("business_address"))
+    return (address_city, address_uf) if address_uf else _extract_city_uf(lead.get("bairro"))
+
+
+def _street_number(address):
+    text = re.sub(r"\bn[º°.](?=\s*\d)", "", str(address or ""), flags=re.IGNORECASE)
+    for segment in re.split(r"\s+[–-]\s+", text):
+        match = re.match(r"^\s*(.+?)(?:,\s*|\s+)(\d+[A-Za-z]?)(?=\s*[,–-]|\s*$)", segment)
+        if match:
+            return match.group(1).strip(" ,"), match.group(2).casefold()
+    return "", ""
+
+
+def _street_tokens(value):
+    words = set(_norm(value).split()) - ADDRESS_WORDS
+    return {word[:-1] + "m" if len(word) > 4 and word.endswith("n") else word for word in words}
 
 
 def is_valid_cnpj(cnpj):
@@ -478,26 +513,39 @@ def analyze_evidence_with_gemini(lead, dms, contacts, evidences, db_name=None, u
         return {"used": False, "reason": f"gemini_error:{type(err).__name__}", "classifications": []}
 
 
-def validate_company_link(lead_name, lead_city, cnpj_payload):
+def validate_company_link(lead_name, lead_city, cnpj_payload, *, lead_address="", lead_uf=""):
     """Valida se o CNPJ retornado realmente pertence à empresa pesquisada."""
-    razao = _norm(cnpj_payload.get("razao_social"))
-    fantasia = _norm(cnpj_payload.get("nome_fantasia"))
-    target_tokens = {t for t in _norm(_short_company_name(lead_name)).split() if len(t) >= 3}
-    company_tokens = set((razao + " " + fantasia).split())
-    overlap = target_tokens & company_tokens
-    if not target_tokens or not overlap:
-        return False, 0, "Razão social/nome fantasia incompatível com o nome do lead."
-
-    ratio = len(overlap) / max(1, len(target_tokens))
     lead_city_norm = _norm(lead_city)
     cnpj_city_norm = _norm(cnpj_payload.get("municipio"))
-    city_match = bool(lead_city_norm and cnpj_city_norm and (lead_city_norm in cnpj_city_norm or cnpj_city_norm in lead_city_norm))
+    cnpj_uf = _norm(cnpj_payload.get("uf"))
+    city_match = bool(lead_city_norm and lead_city_norm == cnpj_city_norm)
+    if ((lead_city_norm and cnpj_city_norm and not city_match)
+            or (lead_uf and cnpj_uf and _norm(lead_uf) != cnpj_uf)):
+        return False, 0, "Município ou UF divergente do cadastro do CNPJ."
 
-    if ratio >= 0.5 and (city_match or not lead_city_norm):
-        return True, 85 if city_match else 70, "Nome e município compatíveis com registro oficial."
-    if ratio >= 0.5:
-        return True, 55, "Nome compatível, porém município divergente."
-    return False, 20, "Baixa similaridade nominal com o CNPJ."
+    street, number = _street_number(lead_address)
+    registered_street = _street_tokens(cnpj_payload.get("logradouro"))
+    registered_number = _norm(cnpj_payload.get("numero"))
+    address_known = bool(street and number and registered_street and re.fullmatch(r"\d+[a-z]?", registered_number))
+    address_match = address_known and number == registered_number and _street_tokens(street) == registered_street
+    if address_known and not address_match:
+        return False, 0, "Logradouro ou número divergente do cadastro do CNPJ."
+
+    target = _company_tokens(lead_name)
+    registered_names = (cnpj_payload.get("razao_social"), cnpj_payload.get("nome_fantasia"))
+    registered_tokens = [_company_tokens(name) for name in registered_names]
+    matching_name = any(target and len(target & tokens) / len(target) >= 0.6
+                        and (target <= tokens or tokens <= target or len(target & tokens) >= 2)
+                        for tokens in registered_tokens)
+    brand = _norm(_short_company_name(lead_name))
+    exact_brand = bool(brand and brand in {_norm(_short_company_name(name)) for name in registered_names})
+    if address_match and city_match and (matching_name or exact_brand):
+        return True, 90, "Nome e endereço compatíveis com o estabelecimento cadastrado."
+    if matching_name and city_match and not lead_address.strip():
+        return True, 80, "Nome distintivo e município coincidem; endereço indisponível no lead."
+    if matching_name:
+        return True, 65, "Nome compatível; faltou confirmação do endereço ou município."
+    return False, 0, "Nome cadastral sem correspondência distintiva com o estabelecimento."
 
 
 @dataclass
@@ -633,7 +681,7 @@ class DecisionIntelligencePipeline:
         if not is_valid_cnpj(digits):
             return None, "invalid_cnpj"
 
-        cache_payload = {"cnpj": digits}
+        cache_payload = {"cnpj": digits, "schema": 2}
         cached = cache_lookup(self.db_name, "cnpj_qsa", cache_payload)
         if cached is not None:
             budget.cache_hits += 1
@@ -681,8 +729,9 @@ class DecisionIntelligencePipeline:
             for s in raw.get("qsa") or []:
                 qsa_list.append({
                     "nome": s.get("nome_socio") or "",
-                    "qualificacao": s.get("qualificacao_socio") or "Sócio",
+                    "qualificacao": s.get("qualificacao_socio") or "",
                     "cpf_mask": s.get("cnpj_cpf_do_socio") or "",
+                    "pessoa_juridica": str(s.get("identificador_de_socio")) == "1",
                 })
             return {
                 "cnpj": cnpj,
@@ -691,6 +740,8 @@ class DecisionIntelligencePipeline:
                 "porte": raw.get("porte") or "",
                 "municipio": raw.get("municipio") or "",
                 "uf": raw.get("uf") or "",
+                "logradouro": raw.get("logradouro") or "",
+                "numero": raw.get("numero") or "",
                 "email": raw.get("email") or "",
                 "telefone": raw.get("ddd_telefone_1") or "",
                 "qsa": qsa_list,
@@ -701,7 +752,7 @@ class DecisionIntelligencePipeline:
             for s in raw.get("qsa") or []:
                 qsa_list.append({
                     "nome": s.get("nome") or "",
-                    "qualificacao": s.get("qual") or "Sócio",
+                    "qualificacao": s.get("qual") or "",
                     "cpf_mask": "",
                 })
             return {
@@ -711,6 +762,8 @@ class DecisionIntelligencePipeline:
                 "porte": raw.get("porte") or "",
                 "municipio": raw.get("municipio") or "",
                 "uf": raw.get("uf") or "",
+                "logradouro": raw.get("logradouro") or "",
+                "numero": raw.get("numero") or "",
                 "email": raw.get("email") or "",
                 "telefone": raw.get("telefone") or "",
                 "qsa": qsa_list,
@@ -722,7 +775,7 @@ class DecisionIntelligencePipeline:
         for s in raw.get("socios") or []:
             qsa_list.append({
                 "nome": s.get("nome") or "",
-                "qualificacao": (s.get("qualificacao_socio") or {}).get("descricao") or "Sócio",
+                "qualificacao": (s.get("qualificacao_socio") or {}).get("descricao") or "",
                 "cpf_mask": s.get("cpf_cnpj_socio") or "",
             })
         return {
@@ -732,6 +785,8 @@ class DecisionIntelligencePipeline:
             "porte": (raw.get("porte") or {}).get("descricao") or "",
             "municipio": (estab.get("cidade") or {}).get("nome") or "",
             "uf": (estab.get("estado") or {}).get("sigla") or "",
+            "logradouro": estab.get("logradouro") or "",
+            "numero": estab.get("numero") or "",
             "email": estab.get("email") or "",
             "telefone": f"{estab.get('ddd1', '')}{estab.get('telefone1', '')}",
             "qsa": qsa_list,
@@ -742,7 +797,9 @@ class DecisionIntelligencePipeline:
     def _step_linkedin(self, lead, budget):
         place_id = lead["place_id"]
         short_name = _short_company_name(lead["nome"])
-        city, _ = _extract_city_uf(lead.get("bairro") or lead.get("business_address"))
+        if not _company_tokens(short_name):
+            return []
+        city, _ = _lead_city_uf(lead)
         query = f'site:linkedin.com/in "{short_name}" {city} (socio OR proprietario OR fundador OR diretor OR gestor)'.strip()
         results, err = self._search_web_public(query, budget, recursive=False)
         found_dms = []
@@ -770,6 +827,8 @@ class DecisionIntelligencePipeline:
                 continue
             combined = f"{title} {snippet}"
             link_match = bool(re.search(r"\b" + re.escape(_norm(short_name)) + r"\b", _norm(combined)))
+            if not link_match:
+                continue
             role_cat, has_role_ev = infer_role_from_text(combined)
             has_role_ev = link_match and has_role_ev
             if not has_role_ev:
@@ -805,37 +864,40 @@ class DecisionIntelligencePipeline:
     def _step_cnpj_qsa(self, lead, candidate_cnpjs, budget, cnpj_queries=None):
         place_id = lead["place_id"]
         short_name = _short_company_name(lead["nome"])
-        city, _ = _extract_city_uf(lead.get("bairro") or lead.get("business_address"))
-        cnpjs_to_try = list(dict.fromkeys(c for c in candidate_cnpjs if is_valid_cnpj(c)))
-
-        if not cnpjs_to_try:
-            queries = cnpj_queries or ('"{name}" {city} cnpj',)
+        city, uf = _lead_city_uf(lead)
+        address = lead.get("business_address") or ""
+        street, number = _street_number(address)
+        def candidates():
+            seen = set()
+            for cnpj in candidate_cnpjs:
+                digits = re.sub(r"\D", "", str(cnpj))
+                if digits not in seen and is_valid_cnpj(digits):
+                    seen.add(digits)
+                    yield digits
+            queries = list(cnpj_queries or ('"{name}" {city} cnpj',))
+            if street and number:
+                queries.insert(0, '"{name}" "{street}" "{number}" {city} cnpj')
             for tmpl in queries:
                 if not budget.can_query():
-                    break
-                q = tmpl.format(name=short_name, city=city).strip()
+                    return
+                q = tmpl.format(name=short_name, city=city, street=street, number=number).strip()
                 results, err = self._search_web_public(q, budget, recursive=False)
                 if err:
                     add_evidence(
                         self.db_name, place_id, source="cnpj_qsa", evidence_type="cnpj",
                         source_priority=2, raw_excerpt=f"Busca de CNPJ inconclusiva: {err}",
                     )
-                    break
+                    return
                 for res in results:
-                    cnpjs_to_try.extend(extract_valid_cnpjs(f"{res.get('title')} {res.get('snippet')} {res.get('url')}"))
-                cnpjs_to_try = list(dict.fromkeys(cnpjs_to_try))
-                if cnpjs_to_try:
-                    break
-
-        if not cnpjs_to_try:
-            add_evidence(
-                self.db_name, place_id, source="cnpj_qsa", evidence_type="cnpj",
-                source_priority=2, raw_excerpt="CNPJ não localizado nas fontes consultadas.",
-            )
-            return []
+                    for cnpj in extract_valid_cnpjs(f"{res.get('title')} {res.get('snippet')} {res.get('url')}"):
+                        if cnpj not in seen:
+                            seen.add(cnpj)
+                            yield cnpj
 
         found_dms = []
-        for cnpj in cnpjs_to_try[:2]:
+        examined = False
+        for cnpj in islice(candidates(), 4):
+            examined = True
             payload, err = self._fetch_cnpj_data(cnpj, budget)
             if err or not payload:
                 add_evidence(
@@ -843,7 +905,9 @@ class DecisionIntelligencePipeline:
                     source_priority=2, raw_excerpt=f"Consulta CNPJ {cnpj} falhou: {err}",
                 )
                 continue
-            linked, link_conf, reason = validate_company_link(lead["nome"], city, payload)
+            linked, link_conf, reason = validate_company_link(
+                lead["nome"], city, payload, lead_address=address, lead_uf=uf,
+            )
             if not linked:
                 add_evidence(
                     self.db_name, place_id, source=payload["source"], evidence_type="cnpj",
@@ -852,14 +916,15 @@ class DecisionIntelligencePipeline:
                 )
                 continue
 
-            update_lead_company_profile(
-                self.db_name, place_id, cnpj=cnpj,
-                razao_social=payload.get("razao_social"), porte=payload.get("porte"),
-            )
+            if link_conf >= 75:
+                update_lead_company_profile(
+                    self.db_name, place_id, cnpj=cnpj,
+                    razao_social=payload.get("razao_social"), porte=payload.get("porte"),
+                )
             add_evidence(
                 self.db_name, place_id, source=payload["source"], evidence_type="cnpj",
                 source_priority=2, source_url=payload["source_url"],
-                raw_excerpt=f"CNPJ {cnpj} validado: {payload.get('razao_social')} ({reason})",
+                raw_excerpt=f"CNPJ {cnpj} {'validado' if link_conf >= 75 else 'provável'}: {payload.get('razao_social')} ({reason})",
                 confidence_delta=35,
             )
 
@@ -882,27 +947,32 @@ class DecisionIntelligencePipeline:
 
             for socio in payload.get("qsa") or []:
                 s_name = str(socio.get("nome") or "").strip()
-                if not s_name:
+                if not s_name or socio.get("pessoa_juridica") or re.search(r"\b(?:ltda|eireli|s a|participacoes)\s*$", _norm(s_name)):
                     continue
-                role_cat, _ = infer_role_from_text(socio.get("qualificacao") or "socio")
-                if role_cat == "nao_classificado":
-                    role_cat = "socio"
+                role_title = socio.get("qualificacao") or ""
+                role_cat, has_role = infer_role_from_text(role_title)
                 dm_id = upsert_decision_maker(
                     self.db_name, place_id, full_name=s_name,
-                    role_title=socio.get("qualificacao") or "Sócio",
-                    role_category=role_cat, has_role_evidence=True,
-                    is_primary=True, identity_confidence=85, company_link_confidence=link_conf,
+                    role_title=role_title,
+                    role_category=role_cat, has_role_evidence=has_role,
+                    is_primary=role_cat in {"proprietario", "socio"}, identity_confidence=85, company_link_confidence=link_conf,
                     validation_status="CONFIRMADO" if link_conf >= 75 else "PROVAVEL",
                     cpf_mask=socio.get("cpf_mask") or "",
                 )
                 add_evidence(
                     self.db_name, place_id, source=payload["source"], evidence_type="vinculo_empresarial",
                     source_priority=2, source_url=payload["source_url"],
-                    raw_excerpt=f"QSA: {s_name} ({socio.get('qualificacao')})",
+                    raw_excerpt=f"QSA: {s_name} ({role_title or 'qualificação não informada'})",
                     confidence_delta=35, decision_maker_id=dm_id,
                 )
-                found_dms.append({"id": dm_id, "name": s_name, "source": "cnpj_qsa"})
+                if role_cat in {"proprietario", "socio", "diretor", "administrador"}:
+                    found_dms.append({"id": dm_id, "name": s_name, "source": "cnpj_qsa"})
             break
+        if not examined:
+            add_evidence(
+                self.db_name, place_id, source="cnpj_qsa", evidence_type="cnpj",
+                source_priority=2, raw_excerpt="CNPJ não localizado nas fontes consultadas.",
+            )
         return found_dms
 
     def _step_recursive_web_search(self, lead, discovered_dms, budget):

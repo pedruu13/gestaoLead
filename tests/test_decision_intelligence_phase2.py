@@ -67,6 +67,50 @@ class TestDecisionIntelligencePhase2(unittest.TestCase):
         )
         self.assertFalse(bad)
 
+    def test_cnpj_rejects_a_similar_clinic_at_a_different_address(self):
+        matched, _, _ = validate_company_link(
+            "+ Sorriso Odontologia | Belford Roxo", "Belford Roxo",
+            {"razao_social": "Bel Sorriso Odontologia Especializada", "municipio": "Belford Roxo",
+             "uf": "RJ", "logradouro": "Retiro da Imprensa", "numero": "1385"},
+            lead_address="R. João Fernandes Neto, 1422 - Centro, Belford Roxo - RJ", lead_uf="RJ",
+        )
+        self.assertFalse(matched)
+
+    def test_cnpj_confirms_named_clinic_at_matching_establishment(self):
+        matched, confidence, _ = validate_company_link(
+            "Clínica Freire Odontologia", "Campos dos Goytacazes",
+            {"razao_social": "Freire Clínica Odontológica Ltda", "municipio": "Campos dos Goytacazes",
+             "uf": "RJ", "logradouro": "Avenida Pelinca", "numero": "351"},
+            lead_address="Av. Pelinca, 351 - Parque Tamandaré, Campos dos Goytacazes - RJ", lead_uf="RJ",
+        )
+        self.assertTrue(matched)
+        self.assertGreaterEqual(confidence, 75)
+
+    def test_cnpj_confirms_short_brand_at_matching_shopping_address(self):
+        matched, confidence, _ = validate_company_link(
+            "BG Odontologia - Dra. Gabriela N. P. Moço", "Armação dos Búzios",
+            {"razao_social": "BG Odonto Prime Ltda", "nome_fantasia": "BG Odontologia",
+             "municipio": "Armação dos Búzios", "uf": "RJ",
+             "logradouro": "Avenida José Bento Ribeiro Dantas", "numero": "4998"},
+            lead_address="Condomínio Porto Bello Center - Av. José Bento Ribeiro Dantas, nº 4998 - sala 04",
+            lead_uf="RJ",
+        )
+        self.assertTrue(matched)
+        self.assertGreaterEqual(confidence, 75)
+
+    def test_generic_listing_name_does_not_search_linkedin(self):
+        from decision_intelligence import QueryBudget
+
+        def unexpected_fetch(url):
+            self.fail(f"Unexpected external lookup for a generic name: {url}")
+
+        pipe = DecisionIntelligencePipeline(self.db_path, http_fetch=unexpected_fetch)
+        result = pipe._step_linkedin(
+            {"place_id": "p_full", "nome": "Especialista em estética facial", "bairro": "Aguaí - SP"},
+            QueryBudget(max_queries=3),
+        )
+        self.assertEqual([], result)
+
     def test_recursive_pipeline_with_qsa_fallback_and_cache(self):
         def fake_fetch(url):
             if "clinicaalfa.com.br" in url:
