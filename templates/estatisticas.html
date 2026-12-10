@@ -251,12 +251,23 @@
     const whatsTotal = dashboardData.whatsapp || 0;
     const emailTotal = dashboardData.email || 0;
 
+    function renderChart(context, options) {
+        if (typeof window.Chart === 'function') {
+            new window.Chart(context, options);
+            return;
+        }
+        const notice = document.createElement('p');
+        notice.className = 'text-sm text-slate-400';
+        notice.textContent = 'Gráfico indisponível. Consulte os indicadores e a tabela.';
+        context.canvas.replaceWith(notice);
+    }
+
     // Paleta Executiva Sapphire & Cyan
     const sapphirePalette = ['#3B82F6', '#06B6D4', '#2563EB', '#38BDF8', '#1D4ED8', '#60A5FA', '#0284C7', '#475569'];
 
     // 1. Gráfico Funil
     const ctxFunil = document.getElementById('chartFunil').getContext('2d');
-    new Chart(ctxFunil, {
+    renderChart(ctxFunil, {
         type: 'bar',
         data: {
             labels: ['Preparação', 'Contato', 'Negociação', 'Fechados', 'Encerrados'],
@@ -323,7 +334,7 @@
     }
 
     const ctxNicho = document.getElementById('chartNicho').getContext('2d');
-    new Chart(ctxNicho, {
+    renderChart(ctxNicho, {
         type: 'doughnut',
         data: {
             labels: labelsNicho,
@@ -365,7 +376,7 @@
 
     // 3. Gráfico Matriz de Qualidade
     const ctxQualidade = document.getElementById('chartQualidade').getContext('2d');
-    new Chart(ctxQualidade, {
+    renderChart(ctxQualidade, {
         type: 'bar',
         data: {
             labels: ['Sem Site (Oportunidade)', 'Com Site Detectado', 'WhatsApp Válido', 'E-mail Identificado'],
@@ -419,7 +430,7 @@
     // 4. Gráfico de Concentração Regional
     const sortedRegioes = Object.entries(regiaoCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const ctxRegiao = document.getElementById('chartRegiao').getContext('2d');
-    new Chart(ctxRegiao, {
+    renderChart(ctxRegiao, {
         type: 'bar',
         data: {
             labels: sortedRegioes.map(r => r[0]),
@@ -472,7 +483,7 @@
         let tr = document.createElement('tr');
         tr.className = 'hover:bg-[#131A2B] transition-colors';
         tr.innerHTML = `
-            <td class="py-3.5 px-4 font-bold text-white">${nicho}</td>
+            <td class="py-3.5 px-4 font-bold text-white"></td>
             <td class="py-3.5 px-4 text-center font-bold text-slate-300">${vol}</td>
             <td class="py-3.5 px-4 text-center font-bold text-[#60A5FA]">${sem}</td>
             <td class="py-3.5 px-4 text-center">
@@ -487,6 +498,7 @@
                 </span>
             </td>
         `;
+        tr.firstElementChild.textContent = nicho;
         tbody.appendChild(tr);
     });
 </script>

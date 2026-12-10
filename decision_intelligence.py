@@ -20,6 +20,7 @@ from decision_intelligence_schema import (
     audit_source_usage,
     cache_lookup,
     cache_store,
+    cancel_enrichment_job,
     compute_decision_power,
     enqueue_enrichment_job,
     fail_enrichment_job,
@@ -32,7 +33,7 @@ from decision_intelligence_schema import (
     upsert_decision_maker,
     upsert_professional_contact,
 )
-from lead_validation import SOCIAL_OR_DIRECTORY, _safe_public_url
+from lead_validation import SOCIAL_OR_DIRECTORY, _safe_public_url, open_public_url
 from search_providers import SearchProviderRouter
 
 
@@ -399,9 +400,9 @@ def analyze_evidence_with_gemini(lead, dms, contacts, evidences, db_name=None, u
     if not sanitized_ev:
         return {"used": False, "reason": "no_usable_evidences", "classifications": []}
 
-    evidence_blob_norm = _norm(" ".join(item["excerpt"] for item in sanitized_ev))
     dm_names = [_sanitize_untrusted_text(d.get("full_name"), 80) for d in dms[:6]]
     cache_payload = {
+        "policy": 2,
         "place_id": lead.get("place_id"),
         "dms": dm_names,
         "ev": [item["excerpt"][:100] for item in sanitized_ev],
@@ -434,12 +435,12 @@ def analyze_evidence_with_gemini(lead, dms, contacts, evidences, db_name=None, u
         raw_text, model_used = first_available_response(
             api_key, prompt, json_mode=True, attempt_limit=2, timeout_ms=10000
         )
-        if db_name:
-            record_source_usage(db_name, "gemini_ai", requests=1, candidates=len(dm_names))
         parsed = json.loads(raw_text)
         dm_names_norm = {_norm(n) for n in dm_names if n}
         verified_classes = []
         for item in (parsed.get("classifications") or []):
+            if not isinstance(item, dict):
+                continue
             name = str(item.get("name") or "").strip()
             role = str(item.get("role_category") or "nao_classificado").strip().lower()
             quote = str(item.get("evidence_quote") or "").strip()
@@ -451,7 +452,9 @@ def analyze_evidence_with_gemini(lead, dms, contacts, evidences, db_name=None, u
                 and role in ALLOWED_DECISOR_ROLES
                 and role != "nao_classificado"
                 and len(quote_norm) >= 8
-                and quote_norm in evidence_blob_norm
+                and re.search(r"\b" + re.escape(_norm(name)) + r"\b", quote_norm)
+                and infer_role_from_text(quote)[0] == role
+                and any(quote_norm in _norm(e["excerpt"]) for e in sanitized_ev)
             ):
                 verified_classes.append({
                     "name": name,
@@ -466,6 +469,7 @@ def analyze_evidence_with_gemini(lead, dms, contacts, evidences, db_name=None, u
             "cached": False,
         }
         if db_name:
+            record_source_usage(db_name, "gemini_ai", requests=1, candidates=len(dm_names))
             cache_store(db_name, "gemini_ai", cache_payload, result, ttl_hours=168)
         return result
     except Exception as err:
@@ -548,7 +552,8 @@ class DecisionIntelligencePipeline:
         for attempt in range(self.max_retries + 1):
             try:
                 req = urllib.request.Request(url, headers=headers)
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                fetch = open_public_url if source == "site_institucional" else urllib.request.urlopen
+                with fetch(req, timeout=self.timeout) as resp:
                     status = getattr(resp, "status", 200)
                     body = resp.read(350_000).decode("utf-8", errors="ignore")
                     return status, body
@@ -749,10 +754,14 @@ class DecisionIntelligencePipeline:
             )
             return found_dms
 
-        company_tokens = {t for t in _norm(short_name).split() if len(t) >= 3}
         for item in results:
             url = item.get("url") or ""
-            if "linkedin.com/in/" not in url.lower():
+            try:
+                profile = urllib.parse.urlsplit(url)
+            except ValueError:
+                continue
+            host = profile.hostname or ""
+            if (host != "linkedin.com" and not host.endswith(".linkedin.com")) or not profile.path.startswith("/in/"):
                 continue
             title = item.get("title") or ""
             snippet = item.get("snippet") or ""
@@ -760,8 +769,11 @@ class DecisionIntelligencePipeline:
             if not person_name or not is_plausible_person_name(person_name, lead["nome"]):
                 continue
             combined = f"{title} {snippet}"
-            link_match = bool(company_tokens & set(_norm(combined).split()))
+            link_match = bool(re.search(r"\b" + re.escape(_norm(short_name)) + r"\b", _norm(combined)))
             role_cat, has_role_ev = infer_role_from_text(combined)
+            has_role_ev = link_match and has_role_ev
+            if not has_role_ev:
+                role_cat = "nao_classificado"
             dm_id = upsert_decision_maker(
                 self.db_name, place_id, full_name=person_name,
                 role_title=title[:120], role_category=role_cat, has_role_evidence=has_role_ev,
@@ -772,7 +784,7 @@ class DecisionIntelligencePipeline:
             )
             c_id = upsert_professional_contact(
                 self.db_name, place_id, contact_type="linkedin", contact_value=url,
-                decision_maker_id=dm_id, contact_role="decisor", has_role_evidence=link_match,
+                decision_maker_id=dm_id, contact_role="decisor" if role_cat in {"proprietario", "socio", "diretor", "administrador"} else "nao_classificado", has_role_evidence=has_role_ev,
                 contact_confidence=75 if link_match else 45,
                 validation_status="PROVAVEL" if link_match else "NAO_VERIFICADO",
             )
@@ -929,13 +941,20 @@ class DecisionIntelligencePipeline:
                 continue
             for res in results:
                 blob = f"{res.get('title')} {res.get('snippet')}"
+                lead_domain = website_domain(lead.get("link_inicial") or "")
+                source_domain = website_domain(res.get("url") or "")
+                company_named = bool(re.search(r"\b" + re.escape(_norm(short_name)) + r"\b", _norm(blob)))
                 for raw_em in re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", blob):
                     em = normalize_email(raw_em)
                     if not em or any(d in em for d in IGNORED_EMAIL_DOMAINS) or em.startswith(IGNORED_EMAIL_PREFIXES):
                         continue
                     inst = is_company_generic_email(em, lead["nome"])
-                    is_direct = (not inst) and email_matches_person(em, dm["name"], lead["nome"])
-                    role_c, has_ev_c = infer_contact_role_from_email(em, blob)
+                    role_c, has_ev_c = infer_contact_role_from_email(em)
+                    is_direct = (
+                        not inst and role_c == "nao_classificado"
+                        and email_matches_person(em, dm["name"], lead["nome"])
+                        and (company_named or (lead_domain and lead_domain == source_domain == em.split("@", 1)[1]))
+                    )
                     c_role = "institucional" if (inst and role_c == "nao_classificado") else ("decisor" if is_direct else role_c)
                     c_id = upsert_professional_contact(
                         self.db_name, place_id, "email", em,
@@ -962,7 +981,7 @@ class DecisionIntelligencePipeline:
                     em = normalize_email(raw_em)
                     if not em or any(d in em for d in IGNORED_EMAIL_DOMAINS) or em.startswith(IGNORED_EMAIL_PREFIXES):
                         continue
-                    role_c, has_ev_c = infer_contact_role_from_email(em, blob)
+                    role_c, has_ev_c = infer_contact_role_from_email(em)
                     c_id = upsert_professional_contact(
                         self.db_name, place_id, "email", em,
                         contact_role=role_c, has_role_evidence=has_ev_c, contact_confidence=60,
@@ -1111,7 +1130,8 @@ class DecisionIntelligencePipeline:
         conn = sqlite3.connect(self.db_name)
         direct_count = conn.execute(
             """SELECT COUNT(*) FROM decision_maker_contacts
-               WHERE place_id = ? AND decision_maker_id IS NOT NULL AND contact_confidence >= 60""",
+               WHERE place_id = ? AND decision_maker_id IS NOT NULL
+                 AND contact_role = 'decisor' AND contact_confidence >= 60""",
             (place_id,),
         ).fetchone()[0]
         conn.close()
@@ -1152,8 +1172,10 @@ class DecisionIntelligencePipeline:
         lead = dict(row)
 
         if int(lead.get("do_not_contact") or 0) == 1:
-            if not job_id:
-                job = enqueue_enrichment_job(self.db_name, place_id, mode=safe_mode)
+            if job_id:
+                cancel_enrichment_job(self.db_name, job_id=job_id)
+            else:
+                enqueue_enrichment_job(self.db_name, place_id, mode=safe_mode)
             return {"place_id": place_id, "status": "blocked_dnc", "decision_makers": [], "queries_used": 0}
 
         if not job_id:
@@ -1316,7 +1338,8 @@ class DecisionIntelligencePipeline:
             direct_contacts = [
                 c for c in contacts
                 if c["decision_maker_id"] is not None
-                and c["contact_type"] in ("email", "linkedin", "phone")
+                and c["contact_role"] == "decisor"
+                and c["contact_type"] in ("email", "linkedin", "phone", "whatsapp")
                 and c["contact_confidence"] >= 60
                 and not (c["contact_type"] == "email" and is_company_generic_email(c["contact_value"], lead["nome"]))
             ]
@@ -1350,5 +1373,5 @@ class DecisionIntelligencePipeline:
                 "whatsapp_fallback_used": used_wpp_fallback,
             }
         except Exception as err:
-            fail_enrichment_job(self.db_name, job_id, str(err))
+            fail_enrichment_job(self.db_name, job_id, type(err).__name__)
             raise

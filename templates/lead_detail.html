@@ -33,16 +33,16 @@
     </div>
 
     <div class="mt-5 flex flex-wrap items-center gap-2 border-b border-[#2A2F38] pb-3" role="tablist" aria-label="Seções do lead">
-        <button type="button" role="tab" id="lead-tab-btn-abordagem" data-lead-tab="abordagem" aria-selected="true" onclick="switchLeadTab('abordagem')" class="rounded-xl border border-[#60A5FA] bg-[#1c2736] px-4 py-2 text-xs font-bold text-white transition-colors inline-flex items-center gap-2">
+        <button type="button" role="tab" id="lead-tab-btn-abordagem" data-lead-tab="abordagem" aria-selected="true" aria-controls="lead-tab-panel-abordagem" onclick="switchLeadTab('abordagem')" class="rounded-xl border border-[#60A5FA] bg-[#1c2736] px-4 py-2 text-xs font-bold text-white transition-colors inline-flex items-center gap-2">
             <i class="fa-solid fa-paper-plane text-[#60A5FA]"></i> Abordagem &amp; Estúdio
         </button>
-        <button type="button" role="tab" id="lead-tab-btn-inteligencia" data-lead-tab="inteligencia" aria-selected="false" onclick="switchLeadTab('inteligencia')" class="rounded-xl border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-4 py-2 text-xs font-bold text-slate-300 transition-colors inline-flex items-center gap-2">
+        <button type="button" role="tab" id="lead-tab-btn-inteligencia" data-lead-tab="inteligencia" aria-selected="false" aria-controls="lead-tab-panel-inteligencia" onclick="switchLeadTab('inteligencia')" class="rounded-xl border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-4 py-2 text-xs font-bold text-slate-300 transition-colors inline-flex items-center gap-2">
             <i class="fa-solid fa-user-tie text-[#60A5FA]"></i> Inteligência Comercial
-            <span id="di-tab-badge" class="rounded-full bg-[#13161B] border border-[#2A2F38] px-2 py-0.5 text-[10px] font-mono text-slate-300">{{ lead.decisores_status or 'novo' }}</span>
+            <span id="di-tab-badge" class="rounded-full bg-[#13161B] border border-[#2A2F38] px-2 py-0.5 text-[10px] font-mono text-slate-300" aria-live="polite" hidden></span>
         </button>
     </div>
 
-    <div id="lead-tab-panel-abordagem">
+    <div id="lead-tab-panel-abordagem" role="tabpanel" aria-labelledby="lead-tab-btn-abordagem">
     <div class="approach-selector" role="group" aria-label="Escolha a abordagem">
         <button type="button" data-approach="text" aria-pressed="true" onclick="selectApproach('text')"><strong>Só mensagem</strong><span>Edite e abra o contato. Não precisa gerar imagem.</span></button>
         <button type="button" data-approach="image" aria-pressed="false" onclick="selectApproach('image')"><strong>Mensagem + imagem</strong><span>Prepare a prévia, revise e baixe para anexar.</span></button>
@@ -441,7 +441,7 @@
     </div>
 
     <!-- ABA: INTELIGÊNCIA COMERCIAL B2B -->
-    <section id="lead-tab-panel-inteligencia" hidden class="mt-5 space-y-5" aria-labelledby="lead-tab-btn-inteligencia">
+    <section id="lead-tab-panel-inteligencia" role="tabpanel" hidden class="mt-5 space-y-5" aria-labelledby="lead-tab-btn-inteligencia">
         <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
             <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div>
@@ -907,6 +907,16 @@ document.querySelectorAll('a[href="#visual-approach"]').forEach(link => link.add
 let diPollTimer = null;
 const isLeadBlockedDnc = {{ 'true' if lead.do_not_contact else 'false' }};
 
+const decisionRoleLabels = {
+    proprietario: 'Proprietário',
+    socio: 'Sócio',
+    diretor: 'Diretor',
+    administrador: 'Administrador',
+    contabilidade: 'Contabilidade',
+    recepcao: 'Recepção',
+    comercial: 'Comercial',
+};
+
 function escapeHtml(val) {
     return String(val ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
@@ -1029,8 +1039,10 @@ function renderDecisionIntelligence(data) {
     const job = data.job;
 
     if (badge) {
-        if (job && (job.status === 'pending' || job.status === 'running')) badge.textContent = 'Em fila';
-        else badge.textContent = `${dms.length} ${dms.length === 1 ? 'decisor' : 'decisores'}`;
+        const confirmed = dms.filter(dm => dm.validation_status === 'CONFIRMADO' && dm.decision_power >= 65).length;
+        const active = job && (job.status === 'pending' || job.status === 'running');
+        badge.hidden = !active && !confirmed;
+        badge.textContent = active ? 'Em fila' : `${confirmed} ${confirmed === 1 ? 'confirmado' : 'confirmados'}`;
     }
 
     // Metadados empresariais
@@ -1115,7 +1127,7 @@ function renderDecisionIntelligence(data) {
                     <div class="flex flex-wrap items-center gap-2">
                         <strong class="text-sm font-bold text-white">${escapeHtml(d.full_name)}</strong>
                         <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusBadgeClass(d.validation_status)}">${escapeHtml(d.validation_status)}</span>
-                        <span class="rounded-full border border-[#2A2F38] bg-[#181B20] px-2 py-0.5 text-[10px] font-mono text-slate-300">${escapeHtml(d.role_category || 'nao_classificado')}</span>
+                        <span class="text-xs text-slate-300">${escapeHtml(decisionRoleLabels[d.role_category] || 'Cargo a verificar')}</span>
                     </div>
                     ${d.role_title ? `<p class="mt-1 text-xs text-slate-400">${escapeHtml(d.role_title)}</p>` : ''}
                 </div>
@@ -1130,7 +1142,7 @@ function renderDecisionIntelligence(data) {
 
     // Contatos separados
     const cg = data.contacts_grouped || {};
-    renderContactList('di-contacts-direct', cg.direct, 'Nenhum contato direto confirmado do decisor.');
+    renderContactList('di-contacts-direct', cg.direct, 'Nenhum contato vinculado a um decisor com evidência.');
     renderContactList('di-contacts-profiles', cg.professional_profiles, 'Nenhum perfil profissional (LinkedIn) vinculado.');
     renderContactList('di-contacts-institutional', cg.institutional, 'Nenhum contato institucional registrado.');
     renderContactList('di-contacts-alternative', cg.alternative, 'Nenhum contato alternativo registrado.');

@@ -1,275 +1,29 @@
-name: Phase 6 - Deploy and Validate Oracle
+name: Validar disponibilidade da produção
 
 on:
   workflow_dispatch:
     inputs:
-      run_real_validation:
-        description: "Executar 1 investigação real + lote controlado de 3 leads na VPS"
-        required: true
-        default: true
-        type: boolean
       public_url:
-        description: "URL pública opcional para validar /health externo (ex: https://seudominio.com.br)"
-        required: false
-        default: ""
+        description: URL pública de produção
+        required: true
+        default: http://144.22.185.21:5000
         type: string
 
-concurrency:
-  group: deploy-oracle-production
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  phase6-deploy-validate:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     env:
-      ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
-      ORACLE_USER: ${{ secrets.ORACLE_USER }}
-      ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
-      ORACLE_APP_PATH: ${{ secrets.ORACLE_APP_PATH }}
-      ORACLE_SERVICE: ${{ secrets.ORACLE_SERVICE }}
-      SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
-      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      RUN_REAL_VALIDATION: ${{ inputs.run_real_validation }}
       PUBLIC_URL: ${{ inputs.public_url }}
     steps:
-      - name: Validar secrets SSH e APIs obrigatórios
+      - name: Verificar saúde e proteção do CRM e da API
+        shell: bash
         run: |
-          for var in ORACLE_HOST ORACLE_USER ORACLE_SSH_KEY SERPER_API_KEY TAVILY_API_KEY GEMINI_API_KEY; do
-            if [ -z "${!var}" ]; then
-              echo "::error::Secret obrigatório não configurado no GitHub: $var"
-              exit 1
-            fi
-          done
-          echo "Secrets obrigatórios presentes (valores omitidos por segurança)."
-
-      - name: Diagnóstico, Backup, Deploy, Migração e Validação na Oracle
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.ORACLE_HOST }}
-          username: ${{ secrets.ORACLE_USER }}
-          key: ${{ secrets.ORACLE_SSH_KEY }}
-          script_stop: true
-          envs: ORACLE_APP_PATH,ORACLE_SERVICE,SERPER_API_KEY,TAVILY_API_KEY,GEMINI_API_KEY,RUN_REAL_VALIDATION,PUBLIC_URL
-          script: |
-            set -euo pipefail
-            APP_PATH="${ORACLE_APP_PATH:-/home/ubuntu/gestaoLead}"
-            SERVICE="${ORACLE_SERVICE:-gestaolead}"
-            cd "$APP_PATH"
-
-            TIMESTAMP=$(date +'%Y%m%d-%H%M%S')
-            DB_FILE="gestao_leads.db"
-            BACKUP_DIR="backups"
-            BACKUP_DB="${BACKUP_DIR}/pre-phase6-${TIMESTAMP}.db"
-            BACKUP_ENV="${BACKUP_DIR}/pre-phase6-${TIMESTAMP}.env"
-            PREV_COMMIT=$(git rev-parse HEAD)
-            mkdir -p "$BACKUP_DIR"
-
-            echo "=== 1. DIAGNOSTICO INICIAL ==="
-            echo "Commit ativo antes do deploy: $PREV_COMMIT"
-            sudo systemctl status "$SERVICE" --no-pager -n 5 || true
-            free -m
-            uptime
-            df -h "$APP_PATH"
-            DETECTED_HOSTS=$(grep -RhoE 'server_name\s+[^;]+' /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null | head -n 5 || true)
-            echo "Dominios Nginx detectados: ${DETECTED_HOSTS:-nenhum}"
-
-            echo "=== 2. BACKUP CONSISTENTE PRE-DEPLOY ==="
-            [ -f "$DB_FILE" ] || { echo "::error::Banco $DB_FILE não encontrado."; exit 1; }
-            python3 - "$DB_FILE" "$BACKUP_DB" <<'PYEOF'
-            import sqlite3, sys
-            src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-            dst = sqlite3.connect(sys.argv[2])
-            with dst:
-                src.backup(dst, pages=100)
-            dst.close()
-            src.close()
-            chk = sqlite3.connect(f"file:{sys.argv[2]}?mode=ro", uri=True)
-            res = chk.execute("PRAGMA integrity_check;").fetchall()
-            chk.close()
-            assert res == [("ok",)], f"Integridade comprometida: {res}"
-            print("Backup SQLite integro:", sys.argv[2])
-            PYEOF
-
-            if [ -f ".env" ]; then
-              cp -p .env "$BACKUP_ENV"
-              chmod 600 "$BACKUP_ENV"
-            fi
-
-            DB_ROLLBACK_ON_ERR="false"
-            rollback_all() {
-              echo "::warning::Falha crítica detectada. Executando rollback seguro para $PREV_COMMIT..."
-              git checkout -f "$PREV_COMMIT" || true
-              if [ -f "$BACKUP_ENV" ]; then
-                cp -p "$BACKUP_ENV" .env
-                chmod 600 .env
-              fi
-              if [ "$DB_ROLLBACK_ON_ERR" = "true" ]; then
-                python3 - "$BACKUP_DB" "$DB_FILE" <<'PYEOF' || true
-            import sqlite3, sys
-            src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-            dst = sqlite3.connect(sys.argv[2])
-            with dst:
-                src.backup(dst, pages=100)
-            dst.close()
-            src.close()
-            PYEOF
-              else
-                echo "Banco SQLite atual preservado (migrações aditivas; backup intacto em $BACKUP_DB)."
-              fi
-              sudo systemctl restart "$SERVICE" || true
-            }
-            trap 'rollback_all' ERR
-
-            echo "=== 3. CONFIGURACAO SEGURA DO .ENV ==="
-            python3 - <<'PYEOF'
-            import os
-            env_path = ".env"
-            lines = []
-            if os.path.exists(env_path):
-                with open(env_path, "r", encoding="utf-8") as f:
-                    lines = f.read().splitlines()
-            updates = {
-                "SERPER_API_KEY": os.environ["SERPER_API_KEY"].strip(),
-                "TAVILY_API_KEY": os.environ["TAVILY_API_KEY"].strip(),
-                "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"].strip(),
-            }
-            seen = set()
-            out = []
-            for line in lines:
-                s = line.strip()
-                if s and not s.startswith("#") and "=" in s:
-                    k = s.split("=", 1)[0].strip()
-                    if k in updates:
-                        out.append(f"{k}={updates[k]}")
-                        seen.add(k)
-                        continue
-                out.append(line)
-            for k, v in updates.items():
-                if k not in seen:
-                    out.append(f"{k}={v}")
-            with open(env_path, "w", encoding="utf-8") as f:
-                f.write("\n".join(out) + "\n")
-            os.chmod(env_path, 0o600)
-            print("Variaveis atualizadas com seguranca (valores omitidos).")
-            PYEOF
-
-            echo "=== 4. DEPLOY E MIGRACOES ==="
-            git pull --ff-only origin main
-            NEW_COMMIT=$(git rev-parse HEAD)
-            echo "Commit implantado: $NEW_COMMIT"
-            python3 -m pip install -r requirements.txt
-            DB_ROLLBACK_ON_ERR="true"
-            python3 -c "import app; app.init_db(); print('Migracoes SQLite aplicadas com sucesso.')"
-            DB_ROLLBACK_ON_ERR="false"
-
-            echo "=== 5. REINICIO E VALIDACAO DO SERVICO ==="
-            sudo systemctl restart "$SERVICE"
-            sleep 4
-            sudo systemctl is-active --quiet "$SERVICE"
-
-            HEALTH_CODE=$(curl -s -o /tmp/health_body.txt -w "%{http_code}" http://127.0.0.1:5000/health)
-            echo "Local /health HTTP: $HEALTH_CODE"
-            [ "$HEALTH_CODE" = "200" ]
-
-            AUTH_CRM=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/crm)
-            AUTH_API=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/api/decision-intelligence/queue)
-            echo "Auth check -> /crm: $AUTH_CRM | /api/decision-intelligence/queue: $AUTH_API"
-            [ "$AUTH_CRM" = "302" ] && [ "$AUTH_API" = "401" ]
-
-            if [ -n "${PUBLIC_URL:-}" ]; then
-              PUB_CODE=$(curl -s -o /dev/null -w "%{http_code}" "${PUBLIC_URL%/}/health" || true)
-              echo "Public ${PUBLIC_URL%/}/health HTTP: $PUB_CODE"
-            fi
-
-            if [ "${RUN_REAL_VALIDATION:-true}" = "true" ]; then
-              echo "=== 6. VALIDACAO REAL DAS 3 APIS + INVESTIGACAO INDIVIDUAL + LOTE DE 3 ==="
-              python3 - <<'PYEOF'
-            import json, os, sqlite3, time
-            from dotenv import load_dotenv
-            load_dotenv(".env")
-            import app as gestao_app
-            from ai_provider import first_available_response
-            from decision_intelligence import DecisionIntelligencePipeline
-            from decision_intelligence_schema import (
-                acquire_di_worker_lock, audit_source_usage, claim_next_enrichment_job,
-                enqueue_enrichment_job, release_di_worker_lock,
-            )
-            from search_providers import SerperSearchProvider, TavilySearchProvider
-
-            # Validação real de autenticação das 3 APIs (sem expor chaves)
-            serper_res = SerperSearchProvider().search("adega sao paulo", max_results=1, timeout=8)
-            tavily_res = TavilySearchProvider().search("adega sao paulo", max_results=1, timeout=8)
-            gem_text, gem_model = first_available_response(
-                os.environ["GEMINI_API_KEY"],
-                'Responda apenas JSON: {"ok": true}',
-                json_mode=True, attempt_limit=2, timeout_ms=10000,
-            )
-            print("APIS_OK:", json.dumps({
-                "serper_hits": len(serper_res),
-                "tavily_hits": len(tavily_res),
-                "gemini_model": gem_model,
-                "gemini_ok": bool(gem_text),
-            }))
-
-            db = gestao_app.DB_NAME
-            conn = sqlite3.connect(db)
-            conn.row_factory = sqlite3.Row
-            leads = conn.execute(
-                """SELECT place_id, nome FROM leads
-                   WHERE COALESCE(do_not_contact, 0) = 0
-                     AND status NOT IN ('Descartado', 'Sem Oportunidade')
-                   ORDER BY COALESCE(potencial, 0) DESC, data_adicao DESC
-                   LIMIT 4"""
-            ).fetchall()
-            conn.close()
-            if not leads:
-                print("Nenhum lead elegivel encontrado para validacao.")
-                raise SystemExit(0)
-
-            lock = acquire_di_worker_lock(db)
-            assert lock is not None, "Outro worker ja esta ativo no processo."
-            try:
-                pipe = DecisionIntelligencePipeline(db, config=gestao_app.load_config())
-                first = dict(leads[0])
-                t0 = time.time()
-                r1 = pipe.investigate_lead(first["place_id"], mode="standard")
-                print("INDIVIDUAL:", json.dumps({
-                    "nome": first["nome"],
-                    "elapsed_s": round(time.time() - t0, 2),
-                    "dms": len(r1.get("decision_makers") or []),
-                    "direct_contacts": len(r1.get("direct_contacts") or []),
-                    "gemini_used": (r1.get("gemini_analysis") or {}).get("used", False),
-                }, ensure_ascii=False))
-
-                batch_leads = [dict(x) for x in leads[1:4]]
-                for bl in batch_leads:
-                    enqueue_enrichment_job(db, bl["place_id"], mode="standard")
-
-                processed = []
-                while True:
-                    job = claim_next_enrichment_job(db, worker_id="phase6-validate")
-                    if not job:
-                        break
-                    tb = time.time()
-                    rb = pipe.investigate_lead(job["place_id"], mode="standard", job_id=job["job_id"])
-                    processed.append({
-                        "place_id": job["place_id"],
-                        "elapsed_s": round(time.time() - tb, 2),
-                        "dms": len(rb.get("decision_makers") or []),
-                        "direct_contacts": len(rb.get("direct_contacts") or []),
-                    })
-                print("LOTE_3:", json.dumps(processed, ensure_ascii=False))
-                print("USAGE:", json.dumps(audit_source_usage(db), ensure_ascii=False))
-            finally:
-                release_di_worker_lock(lock)
-            PYEOF
-            fi
-
-            trap - ERR
-            echo "=== 7. METRICAS FINAIS DA VPS ==="
-            free -m
-            uptime
-            ps -eo pid,ppid,rss,%cpu,cmd --sort=-rss | head -n 8
-            sudo journalctl -u "$SERVICE" -n 25 --no-pager
-            echo "FASE 6 CONCLUIDA COM SUCESSO!"
+          url=${PUBLIC_URL%/}
+          curl --proto '=http,https' -fsS --max-time 15 -- "$url/health" | jq -e '.status == "ok"'
+          crm=$(curl --proto '=http,https' -sS -o /dev/null -w '%{http_code}' --max-time 15 -- "$url/crm")
+          api=$(curl --proto '=http,https' -sS -o /dev/null -w '%{http_code}' --max-time 15 -- "$url/api/decision-intelligence/queue")
+          test "$crm" = 302
+          test "$api" = 401

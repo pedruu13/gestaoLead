@@ -97,17 +97,14 @@ class TestDeployBackupLogic(unittest.TestCase):
             content = f.read()
 
         # Checa elementos críticos
-        self.assertIn("pre-deploy-${TIMESTAMP}.db", content)
-        self.assertIn("src.backup(dst", content)
-        self.assertIn("PRAGMA integrity_check", content)
-        self.assertIn("mode=ro", content)
-        self.assertIn("git pull --ff-only origin main", content)
-
-        # Garante que o backup é executado ANTES do git pull
-        backup_pos = content.find("Iniciando backup pré-deploy consistente")
-        pull_pos = content.find("git pull --ff-only origin main")
-        self.assertGreater(backup_pos, 0)
-        self.assertGreater(pull_pos, backup_pos, "O backup pré-deploy DEVE ser executado antes do git pull!")
+        self.assertIn("StrictHostKeyChecking=yes", content)
+        self.assertIn("gestaolead-deploy $GITHUB_SHA", content)
+        deploy_path = os.path.join(os.path.dirname(workflow_path), "..", "..", "scripts", "deploy_oracle.sh")
+        with open(deploy_path, encoding="utf-8") as deploy_file:
+            script = deploy_file.read()
+        self.assertIn("mode=ro", script)
+        self.assertLess(script.index("src.backup(dst"), script.index("PRAGMA integrity_check"))
+        self.assertLess(script.index("PRAGMA integrity_check"), script.index('git switch --detach "$target"'))
 
 
 if __name__ == "__main__":

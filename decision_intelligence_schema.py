@@ -274,13 +274,13 @@ def compute_decision_power(role_category, role_title="", validation_status="NAO_
     """Calcula poder decisório estritamente por cargo comprovado, nunca apenas por profissão."""
     role = str(role_category or "nao_classificado").strip().lower()
     title = _normalize_text(role_title)
-    if role == "proprietario" or "socio administrador" in title or "socio-administrador" in title or "ceo" in title or "fundador" in title:
+    if role == "proprietario" or (role == "socio" and "socio administrador" in title.replace("-", " ")) or (role == "diretor" and re.search(r"\bceo\b", title)):
         return 95
     if role == "socio":
         return 85
     if role == "diretor":
         return 80
-    if role == "administrador" or "gerente" in title or "gestor" in title:
+    if role == "administrador":
         return 65
     if role == "comercial":
         return 40
@@ -608,22 +608,23 @@ def audit_source_usage(db_name):
 
 
 
-def fail_enrichment_job(db_name, job_id, error_message, retry_delay_seconds=60):
+def fail_enrichment_job(db_name, job_id, error_message, retry_delay_seconds=60, claimed_only=False):
     conn = _connect(db_name)
     try:
-        job = conn.execute("SELECT attempts, max_attempts FROM enrichment_jobs WHERE job_id = ?", (job_id,)).fetchone()
-        if not job:
+        conn.execute("BEGIN IMMEDIATE")
+        job = conn.execute("SELECT attempts, max_attempts, status FROM enrichment_jobs WHERE job_id = ?", (job_id,)).fetchone()
+        allowed_statuses = ("running",) if claimed_only else ("pending", "running")
+        if not job or job["status"] not in allowed_statuses:
             return False
         attempts = int(job["attempts"]) + 1
         max_attempts = int(job["max_attempts"])
         if attempts < max_attempts:
-            retry_at = (datetime.now() + timedelta(seconds=retry_delay_seconds)).strftime("%Y-%m-%d %H:%M:%S")
             conn.execute(
                 """UPDATE enrichment_jobs
-                   SET status = 'pending', attempts = ?, next_retry_at = ?, last_error = ?,
+                   SET status = 'pending', attempts = ?, next_retry_at = datetime('now', ?), last_error = ?,
                        worker_id = '', updated_at = CURRENT_TIMESTAMP
                    WHERE job_id = ?""",
-                (attempts, retry_at, str(error_message)[:1000], job_id),
+                (attempts, f"{int(retry_delay_seconds):+d} seconds", str(error_message)[:1000], job_id),
             )
         else:
             conn.execute(
@@ -1141,7 +1142,7 @@ def get_lead_intelligence_snapshot(db_name, place_id, daily_quotas=None):
         dm_id = c.get("decision_maker_id")
         if ctype == "linkedin":
             professional_profiles.append(c)
-        elif dm_id is not None and ctype in ("email", "phone", "whatsapp") and not (
+        elif dm_id is not None and crole == "decisor" and ctype in ("email", "phone", "whatsapp") and not (
             ctype == "email" and is_institutional_email(c.get("contact_value"))
         ):
             direct.append(c)

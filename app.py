@@ -108,7 +108,7 @@ app.config['MAX_CONTENT_LENGTH'] = 4 * 1024 * 1024
 if os.environ.get("TRUST_PROXY_HEADERS", "false").strip().lower() in {"1", "true", "yes", "on"}:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-DB_NAME = "gestao_leads.db"
+DB_NAME = os.environ.get("GESTAOLEAD_DB", "gestao_leads.db")
 CONFIG_FILE = "config.json"
 PREVIEW_DIR = os.path.join(os.path.dirname(__file__), "generated_previews")
 BACKUP_DIR = os.path.join(os.path.dirname(__file__), "backups")
@@ -1582,7 +1582,8 @@ def index():
 def health():
     try:
         create_daily_backup()
-        conn = sqlite3.connect(DB_NAME)
+        db_uri = urllib.parse.quote(os.path.abspath(DB_NAME).replace(os.sep, "/"), safe="/:")
+        conn = sqlite3.connect(f"file:{db_uri}?mode=ro", uri=True)
         conn.execute("SELECT 1").fetchone()
         preview_table = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preview_versions'").fetchone()
         interaction_table = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lead_interactions'").fetchone()
@@ -2234,24 +2235,32 @@ def _run_decision_intelligence_worker():
         return
     try:
         recover_interrupted_jobs(DB_NAME)
+        pipeline = DecisionIntelligencePipeline(DB_NAME, config=load_config())
         while True:
             job = claim_next_enrichment_job(DB_NAME, worker_id=f"di-worker-{os.getpid()}")
             if not job:
-                break
+                with DI_WORKER_LOCK:
+                    if not get_enrichment_queue_status(DB_NAME).get("pending", 0):
+                        release_di_worker_lock(lock_path)
+                        lock_path = None
+                        _DI_WORKER_THREAD = None
+                        return
+                time.sleep(2)
+                continue
             try:
                 cp = json.loads(job.get("checkpoint_json") or "{}")
             except Exception:
                 cp = {}
             mode = "deep" if cp.get("mode") == "deep" else "standard"
             try:
-                pipeline = DecisionIntelligencePipeline(DB_NAME, config=load_config())
                 pipeline.investigate_lead(job["place_id"], mode=mode, job_id=job["job_id"])
             except Exception as err:
-                fail_enrichment_job(DB_NAME, job["job_id"], str(err))
+                fail_enrichment_job(DB_NAME, job["job_id"], type(err).__name__, claimed_only=True)
     finally:
-        release_di_worker_lock(lock_path)
-        with DI_WORKER_LOCK:
-            _DI_WORKER_THREAD = None
+        if lock_path:
+            with DI_WORKER_LOCK:
+                release_di_worker_lock(lock_path)
+                _DI_WORKER_THREAD = None
 
 
 def start_decision_intelligence_worker():
@@ -2284,7 +2293,9 @@ def api_lead_decision_intelligence_investigate(place_id):
             "success": False,
             "error": "Lead marcado como Não Contatar (LGPD / do_not_contact). Investigação bloqueada.",
         }), 409
-    data = request.get_json(silent=True) or {}
+    data = request.get_json() if request.is_json else {}
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "Informe um objeto JSON."}), 400
     mode = "deep" if str(data.get("mode") or "").strip().lower() == "deep" else "standard"
     job = enqueue_enrichment_job(DB_NAME, place_id, mode=mode)
     if job.get("status") == "blocked_dnc":
@@ -2334,9 +2345,17 @@ def api_decision_intelligence_queue():
 
 @app.route("/api/decision-intelligence/batch", methods=["POST"])
 def api_decision_intelligence_batch():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json() if request.is_json else {}
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "Informe um objeto JSON."}), 400
     mode = "deep" if str(data.get("mode") or "").strip().lower() == "deep" else "standard"
-    place_ids = [str(p).strip() for p in (data.get("place_ids") or []) if str(p).strip()]
+    selected = data.get("place_ids")
+    if "place_ids" in data and (
+        not isinstance(selected, list) or not selected
+        or any(not isinstance(pid, str) or not pid.strip() for pid in selected)
+    ):
+        return jsonify({"success": False, "error": "Informe uma lista válida e não vazia de leads."}), 400
+    place_ids = list(dict.fromkeys(pid.strip() for pid in (selected or [])))
     try:
         limit = min(25, max(1, int(data.get("limit") or 10)))
     except (TypeError, ValueError):
@@ -5273,15 +5292,12 @@ def remover_whatsapps_invalidos_existentes():
         conn.close()
 
 
-remover_whatsapps_invalidos_existentes()
-
-
 if __name__ == "__main__":
-    init_db()
-    if get_enrichment_queue_status(DB_NAME).get("pending", 0) > 0 or get_enrichment_queue_status(DB_NAME).get("running", 0) > 0:
+    queue = get_enrichment_queue_status(DB_NAME)
+    if queue.get("pending", 0) or queue.get("running", 0):
         start_decision_intelligence_worker()
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, debug=False, threaded=True, use_reloader=False)
+    app.run(host=os.environ.get("BIND_HOST", "0.0.0.0"), port=port, debug=False, threaded=True, use_reloader=False)
 
 
 

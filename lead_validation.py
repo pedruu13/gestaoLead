@@ -1,3 +1,4 @@
+import ipaddress
 import re
 import socket
 import urllib.error
@@ -17,15 +18,29 @@ SOCIAL_OR_DIRECTORY = (
 
 
 def _safe_public_url(url):
-    parsed = urllib.parse.urlparse(str(url or "").strip())
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        return False
     try:
-        addresses = {item[4][0] for item in socket.getaddrinfo(parsed.hostname, parsed.port or 443)}
-    except socket.gaierror:
+        parsed = urllib.parse.urlparse(str(url or "").strip())
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username is not None:
+            return False
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        addresses = {ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(parsed.hostname, port)}
+    except (OSError, ValueError):
         return False
-    blocked = ("127.", "10.", "192.168.", "169.254.", "::1", "fc", "fd")
-    return bool(addresses) and not any(address.startswith(blocked) or address.startswith("172.") and 16 <= int(address.split(".")[1]) <= 31 for address in addresses)
+    return bool(addresses) and all(address.is_global and not address.is_multicast for address in addresses)
+
+
+class PublicRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _safe_public_url(newurl):
+            raise urllib.error.URLError("Redirecionamento para destino não público")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def open_public_url(request, timeout):
+    if not _safe_public_url(request.full_url):
+        raise urllib.error.URLError("Destino não público")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicRedirectHandler())
+    return opener.open(request, timeout=timeout)
 
 
 def inspect_website(url, business_name, timeout=8):
@@ -34,11 +49,9 @@ def inspect_website(url, business_name, timeout=8):
         return {"present": False, "status": "ausente", "working": False, "belongs": False, "reason": "Nenhum site informado pelas fontes consultadas."}
     if any(domain in url.casefold() for domain in SOCIAL_OR_DIRECTORY):
         return {"present": False, "status": "rede_social_ou_diretorio", "working": True, "belongs": False, "reason": "O endereço encontrado é rede social ou diretório, não site próprio."}
-    if not _safe_public_url(url):
-        return {"present": True, "status": "nao_verificado", "working": False, "belongs": False, "reason": "O endereço não pôde ser validado com segurança."}
-    request = urllib.request.Request(url, headers={"User-Agent": "GestaoLead/1.0"})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        request = urllib.request.Request(url, headers={"User-Agent": "GestaoLead/1.0"})
+        with open_public_url(request, timeout=timeout) as response:
             final_url = response.geturl()
             content_type = response.headers.get("Content-Type", "")
             body = response.read(160000).decode("utf-8", errors="ignore") if "text/html" in content_type else ""

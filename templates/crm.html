@@ -1580,7 +1580,7 @@ async function atualizarFilaDecisionIntelligence() {
 async function iniciarInvestigacaoLote() {
     const confirmed = await showAppConfirm({
         title: 'Investigar decisores em lote?',
-        message: 'Enfileira até 10 leads ainda não investigados (respeitando do_not_contact) para execução sequencial com 1 worker simultâneo.',
+        message: 'Investiga até 10 leads elegíveis, um por vez. Leads marcados como Não contatar ficam fora da fila.',
         confirmLabel: 'Iniciar fila'
     });
     if (!confirmed) return;
