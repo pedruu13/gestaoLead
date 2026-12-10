@@ -215,6 +215,7 @@ STATUS_FILE = "search_status.json"
 SEARCH_LOCK = threading.Lock()
 GEO_CAMPAIGN_LOCK = threading.Lock()
 ACTIVE_GEO_CAMPAIGNS = set()
+GEO_PENDING_RESUMES = set()
 APP_INSTANCE_ID = uuid.uuid4().hex
 TARGET_RESEARCH_STATUS_FILE = "target_research_status.json"
 TARGET_RESEARCH_LOCK = threading.Lock()
@@ -4186,6 +4187,14 @@ def geographic_campaign_worker(campaign_id, worker_id):
     finally:
         with GEO_CAMPAIGN_LOCK:
             ACTIVE_GEO_CAMPAIGNS.discard(campaign_id)
+            resume_requested = campaign_id in GEO_PENDING_RESUMES
+        if resume_requested:
+            try:
+                if _geographic_campaign_status(campaign_id) == "interrupted":
+                    start_geographic_campaign(campaign_id)
+            finally:
+                with GEO_CAMPAIGN_LOCK:
+                    GEO_PENDING_RESUMES.discard(campaign_id)
 
 
 def start_geographic_campaign(campaign_id):
@@ -4200,6 +4209,32 @@ def start_geographic_campaign(campaign_id):
         return False
     threading.Thread(target=geographic_campaign_worker, args=(campaign_id, worker_id), daemon=True).start()
     return True
+
+
+def resume_geographic_campaign(campaign_id):
+    with GEO_CAMPAIGN_LOCK:
+        status = _geographic_campaign_status(campaign_id)
+        if status not in {"paused", "interrupted"}:
+            raise ValueError("A campanha precisa estar pausada ou interrompida para ser retomada.")
+        active = campaign_id in ACTIVE_GEO_CAMPAIGNS
+        update_smart_campaign_status(
+            DB_NAME, campaign_id, status="interrupted",
+            detailed_status="buscando_empresas", error="",
+        )
+        if active:
+            GEO_PENDING_RESUMES.add(campaign_id)
+            return
+    if not start_geographic_campaign(campaign_id):
+        raise ValueError("Não foi possível iniciar a retomada da campanha.")
+
+
+def smart_campaign_monitor_detail(campaign_id):
+    with GEO_CAMPAIGN_LOCK:
+        detail = smart_campaign_detail(DB_NAME, campaign_id)
+        detail["resume_queued"] = (
+            detail["status"] == "interrupted" and campaign_id in GEO_PENDING_RESUMES
+        )
+    return detail
 
 
 def _geographic_evidence():
@@ -4322,10 +4357,10 @@ def geographic_campaign_action(campaign_id, action):
     if action not in status_by_action:
         return jsonify({"success": False, "error": "Ação inválida."}), 400
     try:
-        next_status = "interrupted" if action == "resume" else status_by_action[action]
-        set_campaign_status(DB_NAME, campaign_id, next_status)
         if action == "resume":
-            start_geographic_campaign(campaign_id)
+            resume_geographic_campaign(campaign_id)
+        else:
+            set_campaign_status(DB_NAME, campaign_id, status_by_action[action])
         return jsonify({"success": True, "campaign": campaign_detail(DB_NAME, campaign_id)})
     except ValueError as error:
         return jsonify({"success": False, "error": str(error)}), 404
@@ -4365,7 +4400,7 @@ def smart_campaigns_active():
     if campaign:
         interrupt_stale_campaign(DB_NAME, campaign["campaign_id"])
         finalize_campaign_if_done(DB_NAME, campaign["campaign_id"])
-        campaign = smart_campaign_detail(DB_NAME, campaign["campaign_id"])
+        campaign = smart_campaign_monitor_detail(campaign["campaign_id"])
     return jsonify({"success": True, "campaign": campaign})
 
 
@@ -4374,7 +4409,7 @@ def smart_campaign_detail_api(campaign_id):
     try:
         interrupt_stale_campaign(DB_NAME, campaign_id)
         finalize_campaign_if_done(DB_NAME, campaign_id)
-        return jsonify({"success": True, "campaign": smart_campaign_detail(DB_NAME, campaign_id)})
+        return jsonify({"success": True, "campaign": smart_campaign_monitor_detail(campaign_id)})
     except ValueError as error:
         return jsonify({"success": False, "error": str(error)}), 404
 
@@ -4389,13 +4424,11 @@ def smart_campaign_action_api(campaign_id, action):
         if action == "pause":
             update_smart_campaign_status(DB_NAME, campaign_id, status="paused", detailed_status="pausada")
         elif action == "resume":
-            update_smart_campaign_status(DB_NAME, campaign_id, status="interrupted", detailed_status="buscando_empresas", error="")
-            if not start_geographic_campaign(campaign_id):
-                raise ValueError("A campanha já está sendo processada ou não pode ser retomada.")
+            resume_geographic_campaign(campaign_id)
         elif action == "cancel":
             update_smart_campaign_status(DB_NAME, campaign_id, status="cancelled", detailed_status="cancelada")
 
-        return jsonify({"success": True, "campaign": smart_campaign_detail(DB_NAME, campaign_id)})
+        return jsonify({"success": True, "campaign": smart_campaign_monitor_detail(campaign_id)})
     except ValueError as error:
         return jsonify({"success": False, "error": str(error)}), 404
 

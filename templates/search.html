@@ -1232,10 +1232,11 @@
         document.getElementById('stat_consultas').textContent = camp.queries_completed || 0;
 
         // Botões de Ação
-        const isRunning = camp.status === 'running' || camp.status === 'pending';
+        const resumeQueued = camp.resume_queued;
+        const isRunning = campaignIsProcessing(camp);
         document.getElementById('monitor_activity').classList.toggle('hidden', !isRunning);
-        const isPaused = camp.status === 'paused' || camp.status === 'interrupted';
-        document.getElementById('btn_pause_campaign').classList.toggle('hidden', !isRunning);
+        const isPaused = !resumeQueued && (camp.status === 'paused' || camp.status === 'interrupted');
+        document.getElementById('btn_pause_campaign').classList.toggle('hidden', !isRunning || resumeQueued);
         document.getElementById('btn_resume_campaign').classList.toggle('hidden', !isPaused);
         document.getElementById('btn_cancel_campaign').classList.toggle('hidden', !isRunning && !isPaused);
 
@@ -1251,6 +1252,7 @@
             }
         }
         else if (camp.status === 'failed') hintEl.textContent = camp.error || 'A busca falhou antes de executar consultas válidas.';
+        else if (resumeQueued) hintEl.textContent = 'A campanha será retomada após o lote atual terminar.';
         else if (camp.status === 'interrupted') hintEl.textContent = camp.error || 'O processo foi interrompido. Clique em continuar para retomar.';
         else if (camp.status === 'paused') hintEl.textContent = 'Campanha pausada pelo operador.';
         else if (camp.status === 'cancelled') hintEl.textContent = 'Campanha cancelada.';
@@ -1289,8 +1291,11 @@
             const res = await fetch(`/api/smart-campaigns/${campaignState.activeCampaignId}/${action}`, { method: 'POST' });
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.error || 'Ação falhou.');
-            showAppToast(`Campanha ${action === 'pause' ? 'pausada' : action === 'resume' ? 'retomada' : 'cancelada'}.`);
+            const resumeQueued = data.campaign.resume_queued;
+            showAppToast(resumeQueued ? 'Aguardando o fim do lote para retomar.' : `Campanha ${action === 'pause' ? 'pausada' : action === 'resume' ? 'retomada' : 'cancelada'}.`);
             updateMonitor(data.campaign);
+            if (campaignIsProcessing(data.campaign)) startPolling();
+            else stopPolling();
         } catch (e) {
             showAppToast(e.message || 'Erro na ação.', 'error');
         }
@@ -1303,7 +1308,7 @@
             const data = await res.json();
             if (data.success && data.campaign) {
                 updateMonitor(data.campaign);
-                if (['completed', 'cancelled', 'failed', 'paused', 'interrupted'].includes(data.campaign.status)) {
+                if (!campaignIsProcessing(data.campaign)) {
                     stopPolling();
                 }
             }
@@ -1326,6 +1331,10 @@
         } catch (error) {
             notice.textContent = 'Não foi possível verificar as fontes de busca agora.';
         }
+    }
+
+    function campaignIsProcessing(campaign) {
+        return ['running', 'pending'].includes(campaign.status) || campaign.resume_queued;
     }
 
     function startPolling() {
@@ -1353,7 +1362,7 @@
             if (data.success && data.campaign) {
                 campaignState.activeCampaignId = data.campaign.campaign_id;
                 updateMonitor(data.campaign);
-                if (['running', 'pending'].includes(data.campaign.status)) {
+                if (campaignIsProcessing(data.campaign)) {
                     startPolling();
                 }
             }
