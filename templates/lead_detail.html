@@ -489,7 +489,7 @@
 
         <div id="di-error-state" hidden class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-200"></div>
 
-        <div id="di-content-grid" hidden class="space-y-5">
+        <div id="di-content-grid" hidden class="space-y-5 [overflow-wrap:anywhere]">
             <!-- Possíveis Duplicidades para Revisão Manual -->
             <div id="di-duplicates-box" hidden class="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-5 space-y-3">
                 <div class="flex items-center justify-between">
@@ -513,7 +513,7 @@
             </div>
 
             <!-- Contatos Separados por Categoria -->
-            <div class="grid gap-4 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
                     <h3 class="text-xs font-black uppercase tracking-wider text-emerald-300 pb-3 border-b border-[#2A2F38] flex items-center gap-2">
                         <i class="fa-solid fa-user-check"></i> Contatos Diretos do Decisor
@@ -541,7 +541,7 @@
             </div>
 
             <!-- Evidências Rastreáveis e Consumo de APIs -->
-            <div class="grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)]">
                 <div class="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-5">
                     <div class="flex items-center justify-between pb-3 border-b border-[#2A2F38]">
                         <h3 class="text-xs font-black uppercase tracking-wider text-white flex items-center gap-2">

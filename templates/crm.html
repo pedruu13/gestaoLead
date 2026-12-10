@@ -269,9 +269,9 @@
     </div>
     
     <!-- Cartões operacionais para celular (Capitalio Dashboard Mobile Cards) -->
-    <div class="grid gap-3.5 md:hidden" id="mobile-lead-list">
+    <div class="grid grid-cols-1 gap-3.5 md:hidden" id="mobile-lead-list">
         {% for lead in leads %}
-        <article class="lead-item capitalio-card shadow-custom p-4 transition-all" data-place-id="{{ lead.place_id }}"
+        <article class="lead-item capitalio-card shadow-custom min-w-0 p-4 transition-all" data-place-id="{{ lead.place_id }}"
                  data-name="{{ lead.nome | lower }}" data-niche="{{ lead.nicho | lower }}"
                  data-status="{{ 'Contatado' if lead.status == 'Contato Feito' else lead.status }}"
                  data-faixa-potential="{{ lead.faixa_potencial }}" data-followup="{{ lead.follow_up_state }}"
@@ -287,7 +287,7 @@
                 <span class="shrink-0 gl-badge-pill {% if lead.faixa_potencial == 'Prioridade' %}gl-badge-pill--success{% elif lead.faixa_potencial == 'Oportunidade secundária' %}gl-badge-pill--info{% else %}gl-badge-pill--neutral{% endif %} text-[10px] font-black"><span class="gl-badge-dot {% if lead.faixa_potencial == 'Prioridade' %}gl-badge-dot--pulse{% endif %}"></span>{{ lead.potencial }}/100</span>
             </div>
             <div class="mt-3 flex flex-wrap gap-1.5 text-[10px]">
-                <span class="rounded-lg border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 font-bold text-blue-300">{{ lead.nicho }}</span>
+                <span class="max-w-full rounded-lg border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 font-bold text-blue-300 [overflow-wrap:anywhere]">{{ lead.nicho }}</span>
                 <span class="rounded-lg border border-[#2A2F38] bg-[#13161B] px-2.5 py-1 font-bold text-slate-300">{{ 'A abordar' if lead.status == 'Novo' else lead.status }}</span>
                 <span class="rounded-lg border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 font-bold text-violet-300">{% if lead.site_opportunity_status == 'Construção de site' %}Precisa de site{% elif lead.site_opportunity_status == 'Site com oportunidade de melhoria' %}Melhorar site{% elif lead.site_opportunity_status == 'Revisão manual' %}Revisar site{% else %}Sem sinal claro{% endif %}</span>
                 <span class="rounded-lg border px-2.5 py-1 font-bold {% if lead.data_quality_status == 'Confiável' %}border-emerald-500/20 bg-emerald-500/10 text-emerald-300{% else %}border-amber-500/20 bg-amber-500/10 text-amber-300{% endif %}" title="{{ lead.data_quality_issues | join(', ') }}">Dados {{ lead.data_confidence }}%</span>
