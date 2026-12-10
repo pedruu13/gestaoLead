@@ -984,7 +984,7 @@ def get_category_a_leads_data():
     ]
 
 
-def seed_prospecting_queue(db_target=DB_NAME):
+def seed_prospecting_queue(db_target=DB_NAME, *, refresh_existing=True):
     """Inicializa a tabela e semeia os 15 leads da Categoria A com status 'Preparado'."""
     init_prospecting_schema(db_target)
     leads_data = get_category_a_leads_data()
@@ -1029,7 +1029,7 @@ def seed_prospecting_queue(db_target=DB_NAME):
                 )
             )
             seeded_count += 1
-        else:
+        elif refresh_existing:
             # Preserva status e notas existentes, atualiza dados da proposta e preenche etapas se vazias
             db_dict = _row_to_dict(row, cursor)
             atual_msg1 = db_dict.get("mensagem_etapa1") if db_dict.get("mensagem_etapa1") else msg_etapa1

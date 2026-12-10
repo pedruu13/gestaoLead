@@ -3,6 +3,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 
 from prospecting_preparation import (
     DB_NAME,
@@ -130,6 +131,15 @@ class TestProspectingPreparation(unittest.TestCase):
         
         lead = get_prospecting_lead("lead-euphoria-estetica-limeira", db_target=self.temp_db_path)
         self.assertEqual(lead["status"], STATUS_APROVADO, "Status alterado pelo operador deve ser preservado no seed")
+
+    def test_startup_seed_preserves_existing_prospecting_rows(self):
+        seed_prospecting_queue(self.temp_db_path)
+        with closing(sqlite3.connect(self.temp_db_path)) as db, db:
+            db.execute("UPDATE commercial_prospecting_queue SET telefone = ?, updated_at = '2000-01-01'", ("11987654321",))
+            before = db.execute("SELECT * FROM commercial_prospecting_queue ORDER BY id").fetchall()
+        self.assertEqual(seed_prospecting_queue(self.temp_db_path, refresh_existing=False)["updated"], 0)
+        with closing(sqlite3.connect(self.temp_db_path)) as db:
+            self.assertEqual(db.execute("SELECT * FROM commercial_prospecting_queue ORDER BY id").fetchall(), before)
 
     def test_list_prospecting_queue_and_filters(self):
         """Testa a listagem e contadores por status."""

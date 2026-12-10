@@ -520,7 +520,7 @@ def init_db():
     init_prospecting_schema(conn)
     init_decision_intelligence_schema(conn)
     if DB_NAME == "gestao_leads.db" and not app.config.get("TESTING"):
-        seed_prospecting_queue(conn)
+        seed_prospecting_queue(conn, refresh_existing=False)
     c.execute(
         """UPDATE search_runs SET status = 'interrupted', finished_at = CURRENT_TIMESTAMP
            WHERE status = 'running'"""
