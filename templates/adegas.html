@@ -9,16 +9,9 @@
     <section class="capitalio-card shadow-custom p-6 space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-                <div class="flex items-center gap-2 mb-2">
-                    <span class="gl-badge-pill gl-badge-pill--success text-[10px] font-bold">
-                        <span class="gl-badge-dot gl-badge-dot--pulse"></span>
-                        Modo Direto · Sem Filtro de Site
-                    </span>
-                    <span class="text-xs text-slate-400">&bull; Foco 100% em números de Adegas e Distribuidoras</span>
-                </div>
-                <h1 class="text-2xl md:text-3xl font-black text-white tracking-tight">Prospecção para Sistema de Gestão de Adegas</h1>
+                <h1 class="text-2xl md:text-3xl font-black text-white tracking-tight">Prospecção de adegas</h1>
                 <p class="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-                    Encontre adegas, distribuidoras e depósitos de bebidas com telefone/WhatsApp ativo, tenham site ou não. Dispare ou copie os números direto para oferecer seu sistema.
+                    Busque adegas, distribuidoras e depósitos de bebidas com telefone cadastrado.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -130,12 +123,12 @@
 
     <!-- Tabela de Números de Adegas -->
     <div class="gl-table-container capitalio-card shadow-custom p-0 overflow-hidden">
-        <div class="overflow-x-auto w-full">
+        <div class="gl-table-container w-full" role="region" aria-label="Contatos comerciais de adegas" tabindex="0">
             <table class="gl-table w-full text-left border-collapse min-w-[780px]">
                 <thead>
                     <tr>
                         <th class="px-5 py-3.5">Adega / Estabelecimento</th>
-                        <th class="px-5 py-3.5">Telefone / Dono</th>
+                        <th class="px-5 py-3.5">Telefone comercial</th>
                         <th class="px-5 py-3.5">Etapa</th>
                         <th class="px-5 py-3.5">Abordagem (Sistema de Adegas)</th>
                     </tr>
@@ -153,7 +146,7 @@
                             {% if item.telefone %}
                             <div class="flex items-center gap-2">
                                 <span class="font-mono text-sm font-bold text-emerald-300" data-adega-phone="{{ item.place_id }}">{{ item.telefone }}</span>
-                                <button type="button" onclick="copiarTexto('{{ item.telefone }}', 'Número copiado!')" class="rounded-md border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2 py-1 text-[10px] font-bold text-slate-300" title="Copiar telefone">
+                                <button type="button" onclick='copiarTexto({{ item.telefone | tojson }}, "Número copiado!")' class="rounded-md border border-[#2A2F38] bg-[#181B20] hover:bg-[#20242B] px-2 py-1 text-[10px] font-bold text-slate-300" aria-label="Copiar telefone">
                                     <i class="fa-regular fa-copy"></i>
                                 </button>
                             </div>
@@ -162,7 +155,7 @@
                             {% endif %}
                         </td>
                         <td class="px-5 py-4">
-                            <select onchange="atualizarStatusAdega(event, '{{ item.place_id }}', this.value)" class="gl-input text-xs font-bold py-1.5 px-2.5 cursor-pointer">
+                            <select onchange='atualizarStatusAdega(event, {{ item.place_id | tojson }}, this.value)' class="gl-input text-xs font-bold py-1.5 px-2.5 cursor-pointer">
                                 <option value="Novo" {{ 'selected' if item.status == 'Novo' else '' }}>A abordar</option>
                                 <option value="Contatado" {{ 'selected' if item.status == 'Contatado' else '' }}>Contatado</option>
                                 <option value="Conversando" {{ 'selected' if item.status == 'Conversando' else '' }}>Conversando</option>
@@ -173,10 +166,10 @@
                         <td class="px-5 py-4">
                             {% if item.whatsapp_link %}
                             <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button" data-adega-btn="{{ item.place_id }}" data-stage="etapa1" onclick="dispararAdegaWhatsApp('{{ item.place_id }}')" class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 !px-3 !py-1.5 !rounded-xl !text-xs">
+                                <button type="button" data-adega-btn="{{ item.place_id }}" data-stage="etapa1" onclick='dispararAdegaWhatsApp({{ item.place_id | tojson }})' class="avara-shimmer-btn !bg-emerald-600 !border-emerald-400 hover:!bg-emerald-500 !px-3 !py-1.5 !rounded-xl !text-xs">
                                     <i class="fa-brands fa-whatsapp text-sm mr-1.5"></i><span>1-Clique (Etapa 1)</span>
                                 </button>
-                                <button type="button" onclick="copiarMensagemAdega('{{ item.place_id }}')" class="gl-rich-btn gl-rich-btn--secondary text-xs">
+                                <button type="button" onclick='copiarMensagemAdega({{ item.place_id | tojson }})' class="gl-rich-btn gl-rich-btn--secondary text-xs">
                                     <i class="fa-regular fa-copy"></i> Copiar Msg
                                 </button>
                             </div>

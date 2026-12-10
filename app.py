@@ -527,6 +527,8 @@ def init_db():
     )
     c.execute("CREATE INDEX IF NOT EXISTS idx_leads_status_data ON leads(status, data_adicao DESC)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_leads_next_action ON leads(next_action_at)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_leads_search_run ON leads(search_run_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_search_runs_started ON search_runs(started_at DESC)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_preview_place_version ON preview_versions(place_id, version DESC)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_visual_jobs_status_priority ON visual_proposal_jobs(status, priority DESC, created_at)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_interactions_place_created ON lead_interactions(place_id, created_at DESC)")
